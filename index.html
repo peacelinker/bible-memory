@@ -587,6 +587,7 @@
         }
 
         function submitExamTest() {
+            hideTestResults();
             const passages = getExamTestPassages();
             const results = passages.map((passage, index) => {
                 const input = document.querySelector(`[data-test-index="${index}"]`).value;
