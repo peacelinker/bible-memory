@@ -1,3 +1,4 @@
+import { fresh, lessonKey } from "../../src/engine/coach.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
@@ -55,7 +56,7 @@ const state = {
   notes: { "1:1": "private" },
   errors: [],
   attempts: [],
-  settings: { size: 18, dark: false },
+  settings: { size: 18, dark: false, coach: { [lessonKey("1:1")]: fresh(3) } },
 };
 await call("signup", { ...auth, password: password.slice(1) }, "", 400);
 await call("signup", { ...auth, username: "SDM_04a" }, "", 409);
@@ -64,6 +65,10 @@ assert.equal(u.role, "user");
 await call("signup", { ...auth, username: username.toUpperCase() }, "", 409);
 await call("overview", {}, u.token, 403);
 await call("save", { state, version: 0 }, u.token);
+assert.deepEqual(
+  (await call("load", {}, u.token)).state.settings,
+  state.settings,
+);
 await call("save", { state, version: 0 }, u.token, 409);
 const v = await call("signup", { ...auth, username: username + "2" });
 assert.equal((await call("load", { uid: u.id }, v.token)).state, null);

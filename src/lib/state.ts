@@ -1,3 +1,4 @@
+import { lessons } from "../../supabase/functions/gateway/coach";
 import { z } from "zod";
 import {
   grade,
@@ -91,7 +92,11 @@ const schema = z.strictObject({
     }),
   ),
   notes: z.record(id, z.string().max(3000)),
-  settings: z.strictObject({ dark: z.boolean(), size: n.min(15).max(30) }),
+  settings: z.strictObject({
+    coach: lessons.optional(),
+    dark: z.boolean(),
+    size: n.min(15).max(30),
+  }),
 });
 export type State = Omit<z.infer<typeof schema>, "progress" | "plan"> & {
   progress: Record<string, Progress>;

@@ -1,30 +1,6 @@
 import { grade, oralText, type Verse } from "./grade.ts";
 
-export function chunks(text: string, size = 18) {
-  const chars = Array.from(text),
-    parts: string[] = [];
-  const width = Math.max(1, Math.floor(size) || 18);
-  for (let start = 0; start < chars.length;) {
-    let end = Math.min(chars.length, start + width);
-    if (end < chars.length) {
-      let space = 0;
-      for (let i = end; i > start + width / 3; i--) {
-        if (
-          /[,.!?;，。]/u.test(chars[i - 1]) ||
-          (/[\s]/u.test(chars[i - 1]) && /[며고니라]/u.test(chars[i - 2]))
-        ) {
-          space = i;
-          break;
-        }
-        if (!space && /\s/u.test(chars[i - 1])) space = i;
-      }
-      end = space || end;
-    }
-    parts.push(chars.slice(start, end).join(""));
-    start = end;
-  }
-  return parts;
-}
+export { chunks } from "./segments.ts";
 
 export function initials(text: string) {
   return text

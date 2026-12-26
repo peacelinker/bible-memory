@@ -115,7 +115,11 @@ export default function Settings({
             confirm("이 계정의 학습 기록, 오답과 개인 메모를 지울까요?") &&
             prompt("삭제하려면 삭제를 입력하세요.") === "삭제"
           )
-            save({ ...empty(), settings: s.settings, plan: s.plan });
+            save({
+              ...empty(),
+              settings: { dark: s.settings.dark, size: s.settings.size },
+              plan: s.plan,
+            });
         }}
       >
         개인 학습 데이터 삭제

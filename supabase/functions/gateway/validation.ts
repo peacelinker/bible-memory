@@ -1,3 +1,4 @@
+import { lessons } from "./coach.ts";
 import { z } from "npm:zod@4.6.7";
 export const username = z
   .string()
@@ -88,7 +89,11 @@ export const snapshot = z.strictObject({
     }),
   ),
   notes: z.record(verse, z.string()),
-  settings: z.strictObject({ dark: z.boolean(), size: z.number() }),
+  settings: z.strictObject({
+    coach: lessons.optional(),
+    dark: z.boolean(),
+    size: z.number(),
+  }),
 });
 export const announcement = z
   .strictObject({

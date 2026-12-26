@@ -124,6 +124,7 @@ function App() {
     if (user) await clearLocal(user.id);
     identify(undefined);
     put(empty());
+    pick({ ids: ["1:1"], mode: 5 });
     status("");
     client.removeQueries({ queryKey: ["notices"] });
     go(6);
@@ -138,6 +139,11 @@ function App() {
       const snap = await start(u.id);
       link.current = queue(u.id, snap.version, status, () => void exit(true));
       put(snap.state);
+      const latest = Object.entries(snap.state.settings.coach ?? {}).sort(
+        (a, b) => b[1].at - a[1].at,
+      )[0];
+      if (latest && IDS.includes(latest[0].split("@")[0]))
+        pick({ ids: [latest[0].split("@")[0]], mode: 1 });
       status("동기화 완료");
       if (snap.dirty) link.current.save(snap.state);
     }

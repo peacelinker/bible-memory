@@ -30,7 +30,7 @@ jobs:
         if: vars.APPROVED_SCRIPTURE_SHA256 != ''
         run: |
           node scripts/verify-scripture.ts
-          pnpm exec playwright test verified.spec.ts
+          pnpm exec playwright test verified.spec.ts coach.spec.ts
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 20
