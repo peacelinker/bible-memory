@@ -20,7 +20,7 @@ jobs:
       - run: pnpm exec deno test --config supabase/functions/gateway/deno.json supabase/functions/gateway/validation_test.ts
       - run: pnpm exec playwright install --with-deps chromium --only-shell
       - run: pnpm exec playwright test app.spec.ts
-      - run: pnpm build:dev && node scripts/scan.ts
+      - run: pnpm build:dev && node scripts/scan.ts && node scripts/check-offline.ts
       - name: Confirm release cannot build without approval
         run: |
           if node scripts/verify-scripture.ts; then exit 1; fi
@@ -43,6 +43,7 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
       - uses: supabase/setup-cli@v1
         with:
           version: latest

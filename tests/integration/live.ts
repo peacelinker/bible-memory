@@ -118,3 +118,7 @@ const logs = await call("logs", {}, admin.token);
 assert(logs.some((x: any) => x.action === "login" && x.result === "failed"));
 assert(!JSON.stringify(logs).includes(temporary));
 console.log("Local gateway integration checks passed.");
+if (process.env.GITHUB_ACTIONS === "true") {
+  const { checkBrowsers } = await import("./browser.ts");
+  await checkBrowsers(url, apikey, adminLogin.username, adminPassword);
+}
