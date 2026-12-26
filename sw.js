@@ -1,4 +1,4 @@
-const cacheName = 'bible-memo-v11';
+const cacheName = 'bible-memo-v12';
 const root = self.registration.scope;
 const css = 'https://cdn.tailwindcss.com/3.4.17';
 self.addEventListener('install', event => event.waitUntil((async () => {

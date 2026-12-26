@@ -124,7 +124,6 @@
                         </div>
                     </div>
                     <div id="position" class="mt-3 text-xs font-bold text-indigo-700 leading-relaxed" aria-live="polite"></div>
-                    <p id="practice-source" class="text-[10px] text-slate-500">대한성서공회 성경전서 개역한글판 (KRV)</p>
                     <div id="sub-passage-tabs" class="flex flex-wrap gap-2 mt-3.5"></div>
                 </div>
             </div>
@@ -204,7 +203,6 @@
                     </div>
                 </div>
 
-                <p id="source" class="text-xs text-slate-500">대한성서공회 성경전서 개역한글판 (KRV)</p>
                 <div id="test-passages" class="flex flex-col gap-3"></div>
 
                 <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100/80 flex flex-col gap-2">
@@ -430,7 +428,6 @@
         function showPosition() {
             const position = document.getElementById("position");
             position.hidden = currentExamKey !== Q1.name;
-            document.getElementById("practice-source").hidden = position.hidden;
             if (position.hidden) return;
             const group = Q1.groups[currentGroupKey];
             const verse = group[currentSubIndex];
@@ -497,7 +494,6 @@
             container.innerHTML = "";
             let passageIndex = 0;
 
-            document.getElementById("source").hidden = currentExamKey !== Q1.name;
             document.getElementById("test-title").textContent = `${currentExamKey} 전체 테스트`;
             document.getElementById("test-description").textContent = `${currentExamKey}의 ${allPassages.length}개 구절을 순서대로 입력합니다. 띄어쓰기와 괄호는 채점에 영향을 주지 않습니다.`;
             document.getElementById("test-submit-button").textContent = `${currentExamKey} 제출하기`;
