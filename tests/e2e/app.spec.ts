@@ -25,3 +25,11 @@ for (const width of [360, 768, 1366])
     await expect(page.getByText("천국고시 관리자")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "로그인" })).toBeVisible();
   });
+
+test("모바일 하단에 서비스명과 교육부 명칭 표시", async ({ page }) => {
+  await page.setViewportSize({ width: 319, height: 889 });
+  await page.goto("/");
+  const footer = page.locator("footer");
+  await expect(footer).toHaveText("천국고시 · 시몬지파 서대문교회 청년회 교육부");
+  expect(await footer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

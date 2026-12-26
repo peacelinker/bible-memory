@@ -642,7 +642,7 @@ function App() {
             content[page]
           )}
         </Suspense>
-        <footer>천국고시</footer>
+        <footer>천국고시 · 시몬지파 서대문교회 청년회 교육부</footer>
       </main>
     </>
   );

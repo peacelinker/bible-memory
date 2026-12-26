@@ -493,6 +493,8 @@ summary {
 }
 footer {
   text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
   padding: 18px 0;
 }
 @media (max-width: 1000px) {
