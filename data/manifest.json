@@ -1,0 +1,317 @@
+{
+  "file": "data/verified/revelation.krv.json",
+  "translation": "KRV",
+  "credit": "성경전서 개역한글판 © 대한성서공회 1961",
+  "total": 404,
+  "sha256": "7e774038a78319ad7706b9eb3e88e785c6bd765bf315b63fd281011c366384b9",
+  "snapshots": [
+    {
+      "source": "HAN",
+      "chapter": 1,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev001001",
+      "retrievedAt": "2026-12-26T09:56:03.418Z",
+      "sha256": "a2cf2cd41cdf77c76725f19c674bfb64d03b854cfbf106d5e5df34f4f5e7aa1b"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 1,
+      "url": "https://www.bible.com/ko/bible/88/REV.1.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.478Z",
+      "sha256": "b2272d5bab368448a29a720b8125a94b2acb013954f26cbf26e4ca9d11a49530"
+    },
+    {
+      "source": "HAN",
+      "chapter": 2,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev002001",
+      "retrievedAt": "2026-12-26T09:56:03.522Z",
+      "sha256": "9d693fb5ad38596cfd85518eb6e8869aad5adff8cbd7e563d977b801d65c47d7"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 2,
+      "url": "https://www.bible.com/ko/bible/88/REV.2.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.543Z",
+      "sha256": "8645e63f6a622cc4e60bc2ead29540691c2c614aad81c64f8f9f8be88941ce31"
+    },
+    {
+      "source": "HAN",
+      "chapter": 3,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev003001",
+      "retrievedAt": "2026-12-26T09:56:03.580Z",
+      "sha256": "5db5f18b7c9170e7ae599ee6742e7fdfe1b0f0b6287bcb4b7c6120a5b262ed22"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 3,
+      "url": "https://www.bible.com/ko/bible/88/REV.3.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.604Z",
+      "sha256": "8d4149671097d9657593a22c1c7cb014659ad5adc6a414c65e036a36c7e91bc9"
+    },
+    {
+      "source": "HAN",
+      "chapter": 4,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev004001",
+      "retrievedAt": "2026-12-26T09:56:03.653Z",
+      "sha256": "f0cba22946d315b19f3dd4e75c89e835270b61a70be7f1bda800ffa97381d251"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 4,
+      "url": "https://www.bible.com/ko/bible/88/REV.4.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.638Z",
+      "sha256": "dc02f84bca3d97e6ecaa7dee7ac9015892db9532fc3a2d35ff52d3daf3336694"
+    },
+    {
+      "source": "HAN",
+      "chapter": 5,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev005001",
+      "retrievedAt": "2026-12-26T09:56:03.679Z",
+      "sha256": "5b941f73666dd7f9c3accaf55993bb67e78ee12c0b7f39884fca3b0ceadf4829"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 5,
+      "url": "https://www.bible.com/ko/bible/88/REV.5.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.694Z",
+      "sha256": "e75e72c12a08992ca979e5d708bb454ccc81f04f00b31b28ca45e6b920ace0fe"
+    },
+    {
+      "source": "HAN",
+      "chapter": 6,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev006001",
+      "retrievedAt": "2026-12-26T09:56:03.733Z",
+      "sha256": "67277b20487f98746aa3a45c497ba0d80fab90f0803cae18a1f6c22bcbb2095f"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 6,
+      "url": "https://www.bible.com/ko/bible/88/REV.6.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.748Z",
+      "sha256": "0092130315b12331278e51a13fa1c6b24c8aa560b3e29de623ac5dfc758bedba"
+    },
+    {
+      "source": "HAN",
+      "chapter": 7,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev007001",
+      "retrievedAt": "2026-12-26T09:56:03.771Z",
+      "sha256": "76146f16ff28b256de64089f7f90b493c659c984babc927a1ef5285d62c026b1"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 7,
+      "url": "https://www.bible.com/ko/bible/88/REV.7.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.785Z",
+      "sha256": "4095f28906c61d3a30e3e5295936f362cb41af7b18be54c9219eec9776760b57"
+    },
+    {
+      "source": "HAN",
+      "chapter": 8,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev008001",
+      "retrievedAt": "2026-12-26T09:56:03.809Z",
+      "sha256": "b6edd6f28fc56a3a74d4e32a3ac6d290325c79452189ae1d58edab59e48b2516"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 8,
+      "url": "https://www.bible.com/ko/bible/88/REV.8.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.823Z",
+      "sha256": "53bebb71c2ca050356c82e1eb4362e17b3e90542f356e7e3555c72834673476d"
+    },
+    {
+      "source": "HAN",
+      "chapter": 9,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev009001",
+      "retrievedAt": "2026-12-26T09:56:03.887Z",
+      "sha256": "6419ce71f0b3982cd21689d7b4243c4c51e5b118c590121591530529f56fff81"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 9,
+      "url": "https://www.bible.com/ko/bible/88/REV.9.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.861Z",
+      "sha256": "67f906318290c695d401453c32b802cbc5d65a436b73e41cc8565bc3ebdc2830"
+    },
+    {
+      "source": "HAN",
+      "chapter": 10,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev010001",
+      "retrievedAt": "2026-12-26T09:56:03.929Z",
+      "sha256": "586dc86c5237b294ac9d63b20aa7986060d3d4d2a8428a60ac4dcf5c1fa30ebe"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 10,
+      "url": "https://www.bible.com/ko/bible/88/REV.10.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.907Z",
+      "sha256": "6afddfd86b0711d9fb18932cf90d424f2bbd97da5ab3e0a949907d34b140a3d4"
+    },
+    {
+      "source": "HAN",
+      "chapter": 11,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev011001",
+      "retrievedAt": "2026-12-26T09:56:03.975Z",
+      "sha256": "06b4651d5ce4fb6edc3d0fd81a4005444622b984546d99f875b7487278838dc2"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 11,
+      "url": "https://www.bible.com/ko/bible/88/REV.11.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.951Z",
+      "sha256": "122e577f71f769785534ebc62ad7b9db6d39d6f58f1651e888c53fee5fe5fd67"
+    },
+    {
+      "source": "HAN",
+      "chapter": 12,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev012001",
+      "retrievedAt": "2026-12-26T09:56:04.012Z",
+      "sha256": "d247eaa9b5c3ac890df8ff6e17f1765ada0d4969bef28eb49965e1e7ff05ede0"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 12,
+      "url": "https://www.bible.com/ko/bible/88/REV.12.KRV",
+      "retrievedAt": "2026-12-26T09:56:03.999Z",
+      "sha256": "18edd5912ac9b0ec486ba932b90693fa6e05faf751adfa52215157a2e4e8a6f9"
+    },
+    {
+      "source": "HAN",
+      "chapter": 13,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev013001",
+      "retrievedAt": "2026-12-26T09:56:04.055Z",
+      "sha256": "0539453103f11dc279f6aa514952cec781ae967d9acbc84409b0935fe9ccfba8"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 13,
+      "url": "https://www.bible.com/ko/bible/88/REV.13.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.034Z",
+      "sha256": "8a74efb1a0fe21ce9dd2126f7649eaeee738e3d70f9d24752b43d500f714c8ed"
+    },
+    {
+      "source": "HAN",
+      "chapter": 14,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev014001",
+      "retrievedAt": "2026-12-26T09:56:04.102Z",
+      "sha256": "3fcf854d17c24a048b75932d652aacc96a365734fe09272b0042eb3319ca3030"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 14,
+      "url": "https://www.bible.com/ko/bible/88/REV.14.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.076Z",
+      "sha256": "8d0da8bc9ff77ea0ebd1fda700fbbb84a7aaff2093a0791c45efee9d2248aa99"
+    },
+    {
+      "source": "HAN",
+      "chapter": 15,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev015001",
+      "retrievedAt": "2026-12-26T09:56:04.117Z",
+      "sha256": "c4f979d9f2f8a830b3c324c45f5984a435132c936bf0359c51c3b23a6037b089"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 15,
+      "url": "https://www.bible.com/ko/bible/88/REV.15.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.129Z",
+      "sha256": "bfa069908f0e2b34ec9b06c49bac09f3265bc637da2b41752cbe87736fb91fd5"
+    },
+    {
+      "source": "HAN",
+      "chapter": 16,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev016001",
+      "retrievedAt": "2026-12-26T09:56:04.155Z",
+      "sha256": "ebccc157dcae695229c4e0f6912df70cbf471ea460ccbbab453de313d66ce291"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 16,
+      "url": "https://www.bible.com/ko/bible/88/REV.16.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.171Z",
+      "sha256": "fcbf83aea0c41bbf6d19992ecca4d46ed03cd320ceceb0b052b9dba8a0edaf78"
+    },
+    {
+      "source": "HAN",
+      "chapter": 17,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev017001",
+      "retrievedAt": "2026-12-26T09:56:04.196Z",
+      "sha256": "8854baae9268d0d6bda50c012e269bdae9f437e6b2e1e88b6c01eb7288f95354"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 17,
+      "url": "https://www.bible.com/ko/bible/88/REV.17.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.215Z",
+      "sha256": "746afca374d72394ee50cba062a009396783b02204e3db430811c0149f18c843"
+    },
+    {
+      "source": "HAN",
+      "chapter": 18,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev018001",
+      "retrievedAt": "2026-12-26T09:56:04.266Z",
+      "sha256": "f4cd69a78e210490459d721c4f969c23bba724c453ec77ea001be97b93678220"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 18,
+      "url": "https://www.bible.com/ko/bible/88/REV.18.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.243Z",
+      "sha256": "e47cd77864acf27ddd1176601faeb47286646f3b4cd5dba79cdba44ff7494cd0"
+    },
+    {
+      "source": "HAN",
+      "chapter": 19,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev019001",
+      "retrievedAt": "2026-12-26T09:56:04.310Z",
+      "sha256": "40d19171f2365c500e4400e03f601030c5ed787ac8c7ec0a2eca079ab41ca90c"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 19,
+      "url": "https://www.bible.com/ko/bible/88/REV.19.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.287Z",
+      "sha256": "1664cb83f0c509e6f61ca1827383d0e9f36fe78ac44a92d924ea3324ebb95024"
+    },
+    {
+      "source": "HAN",
+      "chapter": 20,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev020001",
+      "retrievedAt": "2026-12-26T09:56:04.355Z",
+      "sha256": "d148a92e41b5405d1c22024bb43d364514b480f4a999878bf67074e10ea7a490"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 20,
+      "url": "https://www.bible.com/ko/bible/88/REV.20.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.331Z",
+      "sha256": "ca5babfa8c3753be4aaca7e8649cf993706047ec5da579ed4f859130076a0bc3"
+    },
+    {
+      "source": "HAN",
+      "chapter": 21,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev021001",
+      "retrievedAt": "2026-12-26T09:56:04.394Z",
+      "sha256": "964e0f2f36f373bda0f2fbd540534b2c2e44d62a9cad8b3cf7c7343c8a4dcfb8"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 21,
+      "url": "https://www.bible.com/ko/bible/88/REV.21.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.380Z",
+      "sha256": "c76fee6da6aac87b794bf2cfd4caf9deddb0a32683590af71b3ed12f5caef3d2"
+    },
+    {
+      "source": "HAN",
+      "chapter": 22,
+      "url": "https://www.bskorea.or.kr/bible/korbibReadpage.php?linkBible=BHANrev022001",
+      "retrievedAt": "2026-12-26T09:56:04.437Z",
+      "sha256": "8bd3503c4614176a138f2d512101dbe569361b142a10c4a270a1ac9336dc4f32"
+    },
+    {
+      "source": "YouVersion",
+      "chapter": 22,
+      "url": "https://www.bible.com/ko/bible/88/REV.22.KRV",
+      "retrievedAt": "2026-12-26T09:56:04.414Z",
+      "sha256": "b21181253dd6d78b1bab7a997d24b31cb9db7cf36ad18fb785a9193871412d9a"
+    }
+  ]
+}

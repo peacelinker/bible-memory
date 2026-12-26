@@ -1,0 +1,49 @@
+name: Publish approved release
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: pages
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    env:
+      APPROVED_SCRIPTURE_SHA256: ${{ vars.APPROVED_SCRIPTURE_SHA256 }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      PAGES_BASE: /${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/verify-scripture.ts
+      - name: Compare fresh sources in isolated directory
+        run: |
+          mkdir -p .local/source
+          cd .local/source
+          node ../../scripts/compare-scripture.ts
+          cmp data/verified/revelation.krv.json ../../data/verified/revelation.krv.json
+      - run: pnpm build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: release

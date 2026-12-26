@@ -1,0 +1,143 @@
+{
+  "total": 404,
+  "expected": 404,
+  "verified": 404,
+  "conflicts": 0,
+  "unverified": 0,
+  "errors": [],
+  "sha256": "7e774038a78319ad7706b9eb3e88e785c6bd765bf315b63fd281011c366384b9",
+  "chapters": [
+    {
+      "chapter": 1,
+      "expected": 20,
+      "actual": 20,
+      "verified": 20
+    },
+    {
+      "chapter": 2,
+      "expected": 29,
+      "actual": 29,
+      "verified": 29
+    },
+    {
+      "chapter": 3,
+      "expected": 22,
+      "actual": 22,
+      "verified": 22
+    },
+    {
+      "chapter": 4,
+      "expected": 11,
+      "actual": 11,
+      "verified": 11
+    },
+    {
+      "chapter": 5,
+      "expected": 14,
+      "actual": 14,
+      "verified": 14
+    },
+    {
+      "chapter": 6,
+      "expected": 17,
+      "actual": 17,
+      "verified": 17
+    },
+    {
+      "chapter": 7,
+      "expected": 17,
+      "actual": 17,
+      "verified": 17
+    },
+    {
+      "chapter": 8,
+      "expected": 13,
+      "actual": 13,
+      "verified": 13
+    },
+    {
+      "chapter": 9,
+      "expected": 21,
+      "actual": 21,
+      "verified": 21
+    },
+    {
+      "chapter": 10,
+      "expected": 11,
+      "actual": 11,
+      "verified": 11
+    },
+    {
+      "chapter": 11,
+      "expected": 19,
+      "actual": 19,
+      "verified": 19
+    },
+    {
+      "chapter": 12,
+      "expected": 17,
+      "actual": 17,
+      "verified": 17
+    },
+    {
+      "chapter": 13,
+      "expected": 18,
+      "actual": 18,
+      "verified": 18
+    },
+    {
+      "chapter": 14,
+      "expected": 20,
+      "actual": 20,
+      "verified": 20
+    },
+    {
+      "chapter": 15,
+      "expected": 8,
+      "actual": 8,
+      "verified": 8
+    },
+    {
+      "chapter": 16,
+      "expected": 21,
+      "actual": 21,
+      "verified": 21
+    },
+    {
+      "chapter": 17,
+      "expected": 18,
+      "actual": 18,
+      "verified": 18
+    },
+    {
+      "chapter": 18,
+      "expected": 24,
+      "actual": 24,
+      "verified": 24
+    },
+    {
+      "chapter": 19,
+      "expected": 21,
+      "actual": 21,
+      "verified": 21
+    },
+    {
+      "chapter": 20,
+      "expected": 15,
+      "actual": 15,
+      "verified": 15
+    },
+    {
+      "chapter": 21,
+      "expected": 27,
+      "actual": 27,
+      "verified": 27
+    },
+    {
+      "chapter": 22,
+      "expected": 21,
+      "actual": 21,
+      "verified": 21
+    }
+  ]
+}

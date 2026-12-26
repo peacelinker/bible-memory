@@ -1,0 +1,50 @@
+name: Checks
+on: [push, pull_request, workflow_call]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check && pnpm lint && pnpm test
+      - run: pnpm exec deno check supabase/functions/gateway/index.ts
+      - run: pnpm exec deno test --config supabase/functions/gateway/deno.json supabase/functions/gateway/validation_test.ts
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm exec playwright test app.spec.ts
+      - run: pnpm build:dev && node scripts/scan.ts
+      - name: Confirm release cannot build without approval
+        run: |
+          if node scripts/verify-scripture.ts; then exit 1; fi
+      - name: Verify approved corpus and render every verse
+        env:
+          APPROVED_SCRIPTURE_SHA256: ${{ vars.APPROVED_SCRIPTURE_SHA256 }}
+        if: vars.APPROVED_SCRIPTURE_SHA256 != ''
+        run: |
+          node scripts/verify-scripture.ts
+          pnpm exec playwright test verified.spec.ts
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Disposable local Supabase Auth, gateway, admin and RLS
+        run: bash scripts/test-local.sh
