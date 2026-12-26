@@ -51,3 +51,15 @@ test("장별 통암송과 계획 변경", async ({ page }) => {
   await page.getByText("계획 저장").click();
   await expect(page.getByText(/학습 20절/)).toBeVisible();
 });
+test("장·절 구분자를 생략하면 다른 장절이 될 수 있어 오답 처리한다", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "암송", exact: true }).click();
+  await page.getByLabel("훈련 방식").selectOption("10");
+  const text = await page.locator(".verse").first().textContent();
+  const verse = verses.find((x: { text: string }) => x.text === text);
+  await page.getByLabel("암송 답안").fill(verse.id.replace(":", ""));
+  await page.getByText("채점하기").click();
+  await expect(page.getByText(/✗ 불일치/)).toBeVisible({ timeout: 1000 });
+});

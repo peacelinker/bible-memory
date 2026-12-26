@@ -150,7 +150,10 @@ export default function Practice({
   }, [id, m]);
   function select(mode: number, key = id) {
     const all = IDS.filter((k) => k.split(":")[0] === key.split(":")[0]);
-    let ids = [key];
+    let ids =
+      key === id && mode >= 1 && mode <= 6 && !quiz
+        ? run.ids.slice(index)
+        : [key];
     if (mode === 9 || mode === 10)
       ids = [IDS[Math.floor(Math.random() * IDS.length)]];
     if (mode === 12) ids = all;
@@ -166,7 +169,7 @@ export default function Practice({
       ];
       if (!ids.length) return alert("이 기간의 시험 기록이 없습니다.");
     }
-    if (mode === 17) ids = scope;
+    if (mode === 17) ids = scope.length ? scope : [id];
     if (mode === 18) ids = IDS;
     begin({ ids, mode });
   }
@@ -175,7 +178,7 @@ export default function Practice({
   function submit() {
     if (composing || graded) return;
     const seconds = (Date.now() - started.current) / 1000;
-    const g = grade(truth, answer, style);
+    const g = grade(truth, answer, guess ? "strict" : style);
     if (whole) {
       const result = gradeChapter(target, answer, style);
       if (
@@ -219,6 +222,8 @@ export default function Practice({
     rate(0);
     started.current = Date.now();
     if (index + 1 < run.ids.length) move(index + 1);
+    else if (m === 9 || m === 10) select(m);
+    else if (m === 13) select(0, id);
     else if (IDS.indexOf(id) < 403)
       begin({ ids: [IDS[IDS.indexOf(id) + 1]], mode: m });
     else select(0, "1:1");
@@ -249,7 +254,14 @@ export default function Practice({
     }
     if (m === 4) return cloze(text, ratio);
     if (m === 5) return initials(text);
-    if (m === 7) return text;
+    if (m === 7)
+      return Array.from(text).map((c, i) =>
+        neighbor?.diffs.some((d) => d.expectedIndex === i) ? (
+          <mark key={i}>{c}</mark>
+        ) : (
+          c
+        ),
+      );
     if (m === 8 && issue) {
       const n = issue.expectedIndex;
       return issue.count >= 4
@@ -390,7 +402,8 @@ export default function Practice({
               <div className="row">
                 <select
                   aria-label="채점 기준"
-                  value={style}
+                  value={guess ? "strict" : style}
+                  disabled={guess || (quiz && index > 0)}
                   onChange={(e) => change(e.target.value as Mode)}
                 >
                   <option value="oral">구두 · 공백과 문장부호 제외</option>
@@ -497,15 +510,16 @@ export default function Practice({
             ) : (
               <>
                 <Result
-                  g={combined || grade(truth, answer, style)}
+                  g={combined || grade(truth, answer, guess ? "strict" : style)}
                   hint={aided}
                 />
-                {confidence === 3 && !grade(truth, answer, style).pass && (
-                  <p>
-                    확신한 표현에서 차이가 났습니다. 틀린 부분부터 소리 내어
-                    읽어 보세요.
-                  </p>
-                )}
+                {confidence === 3 &&
+                  !grade(truth, answer, guess ? "strict" : style).pass && (
+                    <p>
+                      확신한 표현에서 차이가 났습니다. 틀린 부분부터 소리 내어
+                      읽어 보세요.
+                    </p>
+                  )}
                 {combined && (
                   <p>
                     누락 {combined.missing.join(", ") || "없음"} · 중복{" "}

@@ -70,7 +70,12 @@ const adminPath = () => location.pathname.replace(/\/$/, "").endsWith("/admin");
 const route = () =>
   adminPath()
     ? 8
-    : Math.max(0, pages.indexOf(decodeURIComponent(location.hash.slice(1))));
+    : Math.max(
+        0,
+        pages.findIndex(
+          (x) => encodeURIComponent(x) === location.hash.slice(1),
+        ),
+      );
 const useNav = create<{ page: number; go: (n: number) => void }>((set) => ({
   page: route(),
   go: (n) => {
@@ -327,7 +332,11 @@ function App() {
             onClick={() =>
               launch(
                 [...day.review, ...day.fresh],
-                day.kind === "exam" ? 15 : day.review.length ? 6 : 0,
+                day.kind === "exam" && day.review.length
+                  ? 15
+                  : day.review.length
+                    ? 6
+                    : 0,
               )
             }
           >

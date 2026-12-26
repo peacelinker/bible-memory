@@ -33,7 +33,8 @@ export type Verse = {
   translation: string
   text: string
   sourceVersion: string
-  verificationStatus: 'UNVERIFIED' | 'CONFLICT' | 'VERIFIED'
+  verificationStatus:
+    'UNVERIFIED' | 'MATCHED' | 'CONFLICT' | 'REVIEW_REQUIRED' | 'VERIFIED'
   checksum: string
 }
 
@@ -151,6 +152,12 @@ export function diff(left: string, right: string) {
       type,
       position: i + 1,
       comparisonPosition: j + 1,
+      whitespace: /\s/u.test(
+        (type === 'add' ? '' : a[i]) + (type === 'drop' ? '' : b[j]),
+      ),
+      punctuation: /\p{P}/u.test(
+        (type === 'add' ? '' : a[i]) + (type === 'drop' ? '' : b[j]),
+      ),
       before: type === 'add' ? '' : a[i],
       after: type === 'drop' ? '' : b[j],
       context: a.slice(Math.max(0, i - 10), i + 11).join(''),
@@ -170,6 +177,8 @@ export function compare(primary: Verse[], secondary: Verse[]) {
     primary: string
     secondary: string | null
     changes: ReturnType<typeof diff>
+    status: string
+    evidence: string
   }[] = []
   const verses = primary.map((row): Verse => {
     const text = other.get(row.id)
@@ -178,6 +187,8 @@ export function compare(primary: Verse[], secondary: Verse[]) {
         id: row.id,
         primary: row.text,
         secondary: text ?? null,
+        status: text === undefined ? 'REVIEW_REQUIRED' : 'CONFLICT',
+        evidence: 'HAN / YouVersion KRV · manifest.json의 같은 장 출처 대조',
         changes: diff(row.text, text ?? ''),
       })
     return {
