@@ -120,7 +120,10 @@ export default function Settings({
       >
         개인 학습 데이터 삭제
       </button>
-      <small>성경전서 개역한글판 © 대한성서공회 1961</small>
+      <details>
+        <summary>서비스 정보</summary>
+        <small>성경전서 개역한글판 © 대한성서공회 1961</small>
+      </details>
     </section>
   );
 }

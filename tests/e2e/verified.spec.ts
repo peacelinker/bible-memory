@@ -63,3 +63,45 @@ test("장·절 구분자를 생략하면 다른 장절이 될 수 있어 오답 
   await page.getByText("채점하기").click();
   await expect(page.getByText(/✗ 불일치/)).toBeVisible({ timeout: 1000 });
 });
+test("초성 우선, 누르는 동안만 힌트, 실시간 검사와 공백 없는 테스트", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("footer")).not.toContainText("대한성서공회");
+  await page.getByRole("button", { name: "암송", exact: true }).click();
+  const mode = page.getByLabel("훈련 방식");
+  await expect(mode.locator("option").first()).toHaveText("초성");
+  await expect(mode).toHaveValue("5");
+  const cue = page.locator(".verse").first(),
+    before = await cue.textContent(),
+    text = verses[0].text;
+  const hint = page.getByRole("button", { name: "힌트", exact: true });
+  await hint.hover();
+  await page.mouse.down();
+  await expect(cue).toHaveText(text);
+  await page.mouse.up();
+  await expect(cue).toHaveText(before!);
+  await hint.dispatchEvent("pointerdown", {
+    pointerType: "touch",
+    pointerId: 10,
+  });
+  await expect(cue).toHaveText(text);
+  await hint.dispatchEvent("pointercancel", {
+    pointerType: "touch",
+    pointerId: 10,
+  });
+  await expect(cue).toHaveText(before!);
+  const input = page.getByLabel("암송 답안");
+  await page.getByRole("button", { name: "실시간 체크" }).click();
+  await input.fill("  " + text[0] + " X");
+  await expect(page.locator(".ink .bad")).toHaveText("X");
+  await input.dispatchEvent("compositionstart");
+  await expect(page.locator(".ink .bad")).toHaveCount(0);
+  await input.dispatchEvent("compositionend");
+  await page.getByRole("button", { name: "테스트", exact: true }).click();
+  await expect(page.locator(".ink .bad")).toHaveCount(0);
+  await input.fill(text.replace(/\s/g, ""));
+  await page.getByText("채점하기").click();
+  await expect(page.getByText(/단서 사용 일치/)).toBeVisible();
+  await expect(page.getByText(/띄어쓰기·문장부호 포함/)).toHaveCount(0);
+});

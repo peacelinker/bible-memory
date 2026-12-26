@@ -96,7 +96,7 @@ function App() {
     [loading, busy] = useState(hasSession),
     [sync, status] = useState(""),
     [chapter, choose] = useState(0),
-    [run, pick] = useState<Run>({ ids: ["1:1"], mode: 6 }),
+    [run, pick] = useState<Run>({ ids: ["1:1"], mode: 5 }),
     [serial, bump] = useState(0),
     [now, time] = useState(Date.now);
   const link = useRef<ReturnType<typeof queue> | null>(null);
@@ -642,7 +642,7 @@ function App() {
             content[page]
           )}
         </Suspense>
-        <footer>천국고시　·　{manifest.credit}</footer>
+        <footer>천국고시</footer>
       </main>
     </>
   );

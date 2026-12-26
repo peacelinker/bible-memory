@@ -265,3 +265,19 @@ export function gradeChapter(
   });
   return { ...result, missing, duplicates, outOfOrder, ambiguous, rows };
 }
+// 입력 중에는 남은 정답을 누락으로 처리하지 않도록 가장 가까운 접두사에 정렬한다.
+export function liveErrors(truth: string, actual: string): Diff[] {
+  const a = tokenize(truth, true),
+    b = tokenize(actual, true);
+  if (!b.chars.length) return [];
+  const row = costs(b.chars, a.chars);
+  let best = Math.min(b.chars.length, a.chars.length);
+  for (let j = 0; j < row.length; j++)
+    if (
+      row[j] < row[best] ||
+      (row[j] === row[best] &&
+        Math.abs(j - b.chars.length) < Math.abs(best - b.chars.length))
+    )
+      best = j;
+  return align(windowOf(a, 0, best), b);
+}

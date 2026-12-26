@@ -1,3 +1,4 @@
+import { Answer } from "./Answer";
 import { useMemo, useState, useRef, useEffect } from "react";
 import { Mic, Lightbulb, ArrowRight } from "lucide-react";
 import {
@@ -12,7 +13,6 @@ import {
   updateProgress,
   seoulDate,
   type Grade,
-  type Mode,
   type Verse,
 } from "../engine";
 import { label, record, type State } from "../lib/state";
@@ -55,12 +55,6 @@ export function Result({ g, hint }: { g: Grade; hint: boolean }) {
         </div>
       ))}
       {g.errors.length > 80 && <small>처음 80개 오류 표시</small>}
-      {g.strictErrors.length !== g.oralErrors.length && (
-        <small>
-          띄어쓰기·문장부호 포함 {g.strictErrors.length}개, 구두 기준{" "}
-          {g.oralErrors.length}개
-        </small>
-      )}
     </div>
   );
 }
@@ -103,13 +97,30 @@ export default function Practice({
 }: Props) {
   const [index, move] = useState(0),
     [answer, set] = useState(""),
-    [style, change] = useState<Mode>("oral"),
+    [held, hold] = useState(false),
     [hint, show] = useState(false),
     [ratio, fade] = useState(0.35),
     [graded, finish] = useState(false),
     [batch, add] = useState<{ id: string; g: Grade }[]>([]),
-    [live, check] = useState(false),
+    [live, check] = useState(run.mode === 5),
     [composing, compose] = useState(false);
+  const peek = () => {
+    hold(true);
+    show(true);
+  };
+  useEffect(() => {
+    const release = () => hold(false);
+    window.addEventListener("blur", release);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    document.addEventListener("visibilitychange", release);
+    return () => {
+      window.removeEventListener("blur", release);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      document.removeEventListener("visibilitychange", release);
+    };
+  }, []);
   const started = useRef(Date.now()),
     m = run.mode,
     id = run.ids[index],
@@ -126,7 +137,9 @@ export default function Practice({
     : whole
       ? target.map((x) => x.text).join("\n")
       : text;
-  const aided = hint || [1, 2, 3, 4, 5, 7, 8, 10, 11].includes(m);
+  const style = "oral";
+  const practice = !quiz && !whole && !guess && !read;
+  const aided = hint || (practice && live) || [1, 2, 3, 4, 5, 7, 8, 10, 11].includes(m);
   const issue = state.errors
     .filter((x) => x.verseId === id && !x.resolved)
     .sort((a, b) => b.count - a.count)[0];
@@ -178,7 +191,11 @@ export default function Practice({
   function submit() {
     if (composing || graded) return;
     const seconds = (Date.now() - started.current) / 1000;
-    const g = grade(truth, answer, guess ? "strict" : style);
+    const g = grade(
+      truth,
+      guess ? answer.replace(/\s/g, "") : answer,
+      guess ? "strict" : style,
+    );
     if (whole) {
       const result = gradeChapter(target, answer, style);
       if (
@@ -218,7 +235,7 @@ export default function Practice({
     set("");
     show(false);
     finish(false);
-    check(false);
+    hold(false);
     rate(0);
     started.current = Date.now();
     if (index + 1 < run.ids.length) move(index + 1);
@@ -230,7 +247,7 @@ export default function Practice({
   }
   const p = state.progress[id];
   const cue = () => {
-    if (guess || m === 0 || m === 19 || hint) return text;
+    if (guess || m === 0 || m === 19 || held) return text;
     if (m === 1) return chunks(text).map((c, i) => <mark key={i}>{c}</mark>);
     if (m === 2 || m === 3) {
       const xs = m === 2 ? cues(text).particles : cues(text).endings;
@@ -294,11 +311,13 @@ export default function Practice({
           <label>
             훈련 방식
             <select value={m} onChange={(e) => select(+e.target.value)}>
-              {modes.map((x, i) => (
-                <option key={i} value={i}>
-                  {x}
-                </option>
-              ))}
+              {[5, ...modes.map((_, i) => i).filter((i) => i !== 5)].map(
+                (i) => (
+                  <option key={i} value={i}>
+                    {modes[i]}
+                  </option>
+                ),
+              )}
             </select>
           </label>
           {!guess && !quiz && (
@@ -399,23 +418,61 @@ export default function Practice({
         <>
           {!graded && (
             <>
-              <div className="row">
-                <select
-                  aria-label="채점 기준"
-                  value={guess ? "strict" : style}
-                  disabled={guess || (quiz && index > 0)}
-                  onChange={(e) => change(e.target.value as Mode)}
-                >
-                  <option value="oral">구두 · 공백과 문장부호 제외</option>
-                  <option value="strict">필사 · 공백과 문장부호 포함</option>
-                </select>
-                {!quiz && !whole && !guess && (
-                  <button onClick={() => show(true)}>
+              {practice && (
+                <div className="row">
+                  <div className="feedback" role="group" aria-label="연습 방식">
+                    <button
+                      aria-pressed={live}
+                      onClick={() => {
+                        check(true);
+                        if (answer) show(true);
+                      }}
+                    >
+                      실시간 체크
+                    </button>
+                    <button
+                      aria-pressed={!live}
+                      onClick={() => {
+                        if (live && answer) show(true);
+                        check(false);
+                      }}
+                    >
+                      테스트
+                    </button>
+                  </div>
+                  <button
+                    className="hold"
+                    aria-label="힌트"
+                    title="누르는 동안 원문 보기"
+                    aria-pressed={held}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.preventDefault();
+                      if (
+                        e.currentTarget.hasPointerCapture(e.pointerId) ||
+                        e.isTrusted
+                      )
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      peek();
+                    }}
+                    onPointerUp={() => hold(false)}
+                    onPointerCancel={() => hold(false)}
+                    onLostPointerCapture={() => hold(false)}
+                    onBlur={() => hold(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === " " || e.key === "Enter") {
+                        e.preventDefault();
+                        peek();
+                      }
+                    }}
+                    onKeyUp={() => hold(false)}
+                  >
                     <Lightbulb />
                     힌트
                   </button>
-                )}
-              </div>
+                </div>
+              )}
               {whole && (
                 <small>
                   한 줄에 한 절씩 입력하세요. 경계가 불분명하거나 순서가 맞지
@@ -428,43 +485,24 @@ export default function Practice({
                   종료됩니다.
                 </small>
               )}
-              <textarea
-                aria-label="암송 답안"
-                autoComplete="off"
-                spellCheck={false}
+              <Answer
+                truth={text}
                 value={answer}
-                rows={whole ? 12 : 5}
-                maxLength={whole ? 6500 : 650}
-                placeholder={
-                  guess
-                    ? "장:절 형식으로 입력하세요"
-                    : "기억나는 대로 전체를 입력하세요."
-                }
-                onCompositionStart={() => compose(true)}
-                onCompositionEnd={() => compose(false)}
-                onChange={(e) => set(e.target.value)}
+                live={practice && live}
+                whole={whole}
+                guess={guess}
+                set={set}
+                composing={composing}
+                compose={compose}
               />
-              {!quiz && !whole && !guess && (
+              {practice && (
                 <div className="row">
                   <button onClick={() => speak(set)}>
                     <Mic />
                     음성 입력
                   </button>
-                  <label className="inline">
-                    <input
-                      type="checkbox"
-                      checked={live}
-                      onChange={() => {
-                        check(!live);
-                        show(true);
-                      }}
-                    />
-                    실시간 대조 · 힌트
-                  </label>
+                  <small>띄어쓰기 제외 · 힌트를 누르는 동안 원문 보기</small>
                 </div>
-              )}
-              {live && !composing && (
-                <Result g={grade(text, answer, style)} hint />
               )}
               <div className="row">
                 <select
@@ -510,11 +548,22 @@ export default function Practice({
             ) : (
               <>
                 <Result
-                  g={combined || grade(truth, answer, guess ? "strict" : style)}
+                  g={
+                    combined ||
+                    grade(
+                      truth,
+                      guess ? answer.replace(/\s/g, "") : answer,
+                      guess ? "strict" : style,
+                    )
+                  }
                   hint={aided}
                 />
                 {confidence === 3 &&
-                  !grade(truth, answer, guess ? "strict" : style).pass && (
+                  !grade(
+                    truth,
+                    guess ? answer.replace(/\s/g, "") : answer,
+                    guess ? "strict" : style,
+                  ).pass && (
                     <p>
                       확신한 표현에서 차이가 났습니다. 틀린 부분부터 소리 내어
                       읽어 보세요.
