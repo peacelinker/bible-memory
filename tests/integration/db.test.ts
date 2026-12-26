@@ -54,11 +54,21 @@ test("atomic version, projection privacy and stale saves", async () => {
     const rows = await db.query("select * from member_metrics where id=$1", [
       id,
     ]);
-    expect(rows.rows[0]).toMatchObject({ lv4: 1 });
+    expect(rows.rows[0]).toMatchObject({
+      lv4: 1,
+      studied: 1,
+      goal_count: 404,
+      goal_complete: 1,
+    });
     expect(
       (await db.query("select overview() as stats")).rows[0],
     ).toMatchObject({
-      stats: { members: 1, lv4: 1, quarters: { 1: { lv4: 1 } } },
+      stats: {
+        studiedToday: 1,
+        members: 1,
+        lv4: 1,
+        quarters: { 1: { lv4: 1 } },
+      },
     });
     expect(
       (await db.query("select member_detail($1) as detail", [id])).rows[0],

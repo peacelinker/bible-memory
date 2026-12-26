@@ -2,7 +2,7 @@
 set -euo pipefail
 # Disposable runners only. Never use remote credentials.
 test "${GITHUB_ACTIONS:-}" = true
-supabase start -x studio,logflare,vector,imgproxy,inbucket,pgadmin,postgres-meta,supavisor,realtime,storage-api > /dev/null
+supabase start -x studio,logflare,vector,imgproxy,mailpit,postgres-meta,supavisor,realtime,storage-api > /dev/null
 trap 'supabase stop --no-backup >/dev/null' EXIT
 eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
 export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY

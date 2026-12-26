@@ -18,6 +18,11 @@ export function Password({
   min?: number;
 }) {
   const [visible, toggle] = useState(false);
+  const [generated] = useState(() =>
+    name === "temporary"
+      ? crypto.randomUUID().replaceAll("-", "").slice(0, 20)
+      : undefined,
+  );
   return (
     <label>
       {label}
@@ -25,6 +30,8 @@ export function Password({
         <input
           required
           name={name}
+          defaultValue={generated}
+          readOnly={!!generated}
           minLength={min}
           maxLength={128}
           type={visible ? "text" : "password"}

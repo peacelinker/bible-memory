@@ -210,7 +210,8 @@ export function schedule(
   );
   const reviewPool = pool.filter((id) => {
     const p = progress[id];
-    if (kind === "rest") return false;
+    if (kind === "rest")
+      return regular && today > end && !plan.rest?.includes(today) && due(id);
     if (kind === "exam") return Boolean(p?.level) || bonus(id);
     if (extra.has(id)) return true;
     if (!p) return false;

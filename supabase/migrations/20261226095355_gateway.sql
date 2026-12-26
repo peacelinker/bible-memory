@@ -136,18 +136,33 @@ begin
  return rev;
 end $$;
 
+create function public.verse_number(ref text) returns int language sql immutable strict set search_path=pg_catalog as $$
+ select (array[0,20,49,71,82,96,113,130,143,164,175,194,211,229,249,257,278,296,320,341,356,383])[split_part(ref,':',1)::int]+split_part(ref,':',2)::int
+$$;
+revoke all on function public.verse_number(text) from public,anon,authenticated;
+grant execute on function public.verse_number(text) to service_role;
+
 create view public.member_metrics with(security_invoker=true) as
 select p.id,p.username,p.nickname,p.created_at,p.last_active,p.suspended,r.role,
- l.data->>'type' as course,l.data->>'start' as start_date,l.data->>'end' as end_date,
+ coalesce(l.data->>'type','regular') as course,
+ coalesce(l.data->>'start',case when l.data->>'type' is null or l.data->>'type'='regular' then '2027-01-01' end) as start_date,
+ coalesce(l.data->>'end',l.data#>>'{milestones,3}',case when l.data->>'type' is null or l.data->>'type'='regular' then '2027-12-31' end) as end_date,
+ coalesce(verse_number(l.data->>'to'),404)-coalesce(verse_number(l.data->>'from'),1)+1 goal_count,
+ case when (now() at time zone 'Asia/Seoul')::date<=coalesce((l.data#>>'{milestones,0}')::date,date '2027-03-31') then 1
+      when (now() at time zone 'Asia/Seoul')::date<=coalesce((l.data#>>'{milestones,1}')::date,date '2027-06-30') then 2
+      when (now() at time zone 'Asia/Seoul')::date<=coalesce((l.data#>>'{milestones,2}')::date,date '2027-09-30') then 3 else 4 end quarter,
  v.*,a.*,coalesce(jsonb_array_length(e.data),0) as errors
 from public.profiles p join public.user_roles r on r.user_id=p.id
 left join public.learning_plans l on l.user_id=p.id
 left join public.error_records e on e.user_id=p.id
 left join public.verse_progress vp on vp.user_id=p.id
 left join public.memorization_attempts ma on ma.user_id=p.id
-cross join lateral (select count(*) filter(where level>=3) lv3,count(*) filter(where level>=4) lv4,
+cross join lateral (select count(*) filter(where level>0) studied,
+ count(*) filter(where level>=3 and ordinal between coalesce(verse_number(l.data->>'from'),1) and coalesce(verse_number(l.data->>'to'),404)) goal_complete,
+ max(last_study) latest_progress,
+ count(*) filter(where level>=3) lv3,count(*) filter(where level>=4) lv4,
  count(*) filter(where level>=5) lv5,count(*) filter(where level>=6) lv6
- from (select (value->>'level')::int level from jsonb_each(vp.data)) x) v
+ from (select verse_number(key) ordinal, (value->>'last')::bigint last_study,(value->>'level')::int level from jsonb_each(vp.data)) x) v
 cross join lateral (select count(*) attempts,coalesce(sum((item->>'seconds')::numeric),0) seconds,
  round(avg((item->>'accuracy')::numeric),1) accuracy,max((item->>'at')::bigint) recent
  from jsonb_array_elements(ma.data) item) a;
@@ -167,7 +182,7 @@ quarters as (
  from verse_progress cross join lateral jsonb_each(data)
  where user_id in(select id from members)) x group by 1
 )
-select jsonb_build_object('members',count(*),'today',count(*) filter(where last_active>=date_trunc('day',now(),'Asia/Seoul')),
+select jsonb_build_object('members',count(*),'studiedToday',count(*) filter(where to_timestamp(greatest(latest_progress,recent)/1000.0)>=date_trunc('day',now(),'Asia/Seoul')),'today',count(*) filter(where last_active>=date_trunc('day',now(),'Asia/Seoul')),
  'week',count(*) filter(where last_active>=now()-interval '7 days'),
  'new',count(*) filter(where created_at>=now()-interval '7 days'),
  'dormant',count(*) filter(where coalesce(last_active,created_at)<now()-interval '30 days'),
@@ -182,6 +197,7 @@ select jsonb_build_object(
  select split_part(key,':',1) chapter,count(*) n from verse_progress cross join lateral jsonb_each(data)
  where user_id=uid and (value->>'level')::int>=3 group by 1) x),
  'days',(select jsonb_object_agg(key,value) from (select key,value from study_sessions cross join lateral jsonb_each(data) where user_id=uid order by key desc limit 7) x),
+ 'types',(select jsonb_object_agg(kind,total) from (select item->>'type' kind,sum((item->>'count')::int) total from error_records cross join lateral jsonb_array_elements(data) item where user_id=uid group by 1) counts),
  'mistakes',(select coalesce(sum((item->>'count')::int),0) from error_records cross join lateral jsonb_array_elements(data) item where user_id=uid)
 )
 $$;

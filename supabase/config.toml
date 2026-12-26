@@ -3,6 +3,7 @@ project_id = "heaven-exam"
 enable_signup = false
 minimum_password_length = 6
 [auth.email]
-enable_signup = false
+# Keep password login available. Public signup is disabled globally above.
+enable_signup = true
 [functions.gateway]
 verify_jwt = false

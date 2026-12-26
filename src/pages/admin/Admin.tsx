@@ -124,7 +124,10 @@ function Stats({ data: d }: { data: Item }) {
       <div className="grid">
         {Object.entries({
           "전체 회원": d.members,
-          "오늘 활동": d.today,
+          "오늘 학습": d.studiedToday,
+          "오늘 접속": d.today,
+          "완전 암송 성구": d.lv3,
+          "장기기억 성구": d.lv4,
           "최근 7일 활동": d.week,
           "최근 7일 가입": d.new,
           "30일 이상 미접속": d.dormant,
@@ -250,7 +253,8 @@ function Detail({
               ))}
             </div>
             <p>
-              오류 유형별 기록 {m.errors}개 · 누적 오류 {d.mistakes}회
+              누적 오류 {d.mistakes}회 · 누락 {d.types?.delete || 0} · 추가{" "}
+              {d.types?.insert || 0} · 치환 {d.types?.replace || 0}
             </p>
             <h4>최근 학습일</h4>
             {d.days
@@ -302,7 +306,10 @@ function Detail({
                     <input type="checkbox" required name="confirmed" /> 별도
                     경로로 요청자의 본인 여부를 확인했습니다.
                   </label>
-                  <Password name="temporary" label="임시 비밀번호 · 6자 이상" />
+                  <Password
+                    name="temporary"
+                    label="임시 비밀번호 · 무작위 생성"
+                  />
                   <small>
                     안전한 경로로 전달하세요. 다음 로그인에서 반드시 변경해야
                     합니다.
@@ -507,8 +514,12 @@ function Members({ refresh }: { refresh: (msg: string) => void }) {
                       : ""}
                 </strong>
                 <small>
-                  최근 활동 {date(m.last_active)} · Lv.3+ {m.lv3}절 ·{" "}
-                  {time(m.seconds)}
+                  {course(m.course)} · {m.quarter}분기 · 학습 {m.studied}절 ·
+                  완전 {m.lv3}절 · 장기 {m.lv4}절<br />
+                  개인 목표 {rate(m.goal_complete, m.goal_count)} · 전체{" "}
+                  {rate(m.lv3, 404)}
+                  <br />
+                  최근 활동 {date(m.last_active)} · {time(m.seconds)}
                 </small>
               </button>
             ))}

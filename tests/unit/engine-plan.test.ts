@@ -189,3 +189,9 @@ it("rotates Q3 bonus even when chapter 11 was mastered and is not due", () => {
   expect(next).toHaveLength(2);
   expect(first).not.toEqual(next);
 });
+it("keeps due reviews going after the final quarter without new assignments", () => {
+  const p = { "1:1": updateProgress(undefined, "fail", t) };
+  const next = schedule(verses, p, { type: "regular" }, Date.UTC(2028, 0, 3));
+  expect(next.review).toContain("1:1");
+  expect(next.fresh).toEqual([]);
+});

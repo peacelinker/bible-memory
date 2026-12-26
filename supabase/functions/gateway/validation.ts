@@ -12,6 +12,7 @@ export const nickname = z
 export const password = z
   .string()
   .min(6)
+  .refine((v) => Array.from(v).length >= 6)
   .refine((v) => new TextEncoder().encode(v).length <= 72);
 const stamp = z.int().min(0).max(8640000000000000);
 const counts = [
@@ -58,26 +59,28 @@ export const snapshot = z.strictObject({
       lastSuccess: stamp,
     }),
   ),
-  attempts: z.array(
-    z.strictObject({
-      id: z.string(),
-      verseId: verse,
-      mode: z.string().max(64),
-      accuracy: z.number().min(0).max(100),
-      distance: z.number(),
-      pass: z.boolean(),
-      hint: z.boolean(),
-      at: stamp,
-      seconds: z.number().min(0).max(86400),
-      review: z.boolean(),
-    }),
-  ),
+  attempts: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        verseId: verse,
+        mode: z.string().max(64),
+        accuracy: z.number().min(0).max(100),
+        distance: z.number(),
+        pass: z.boolean(),
+        hint: z.boolean(),
+        at: stamp,
+        seconds: z.number().min(0).max(86400),
+        review: z.boolean(),
+      }),
+    )
+    .refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length),
   errors: z.array(
     z.strictObject({
       verseId: verse,
-      type: z.string(),
-      expected: z.string(),
-      actual: z.string(),
+      type: z.enum(["insert", "delete", "replace"]),
+      expected: z.string().max(4),
+      actual: z.string().max(4),
       expectedIndex: z.int(),
       count: z.int(),
       at: stamp,

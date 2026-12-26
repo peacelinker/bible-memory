@@ -29,6 +29,8 @@ jobs:
         run: |
           mkdir -p .local/source
           cd .local/source
+          node ../../scripts/import-scripture.ts
+          node ../../scripts/validate-scripture.ts
           node ../../scripts/compare-scripture.ts
           cmp data/verified/revelation.krv.json ../../data/verified/revelation.krv.json
       - run: pnpm build

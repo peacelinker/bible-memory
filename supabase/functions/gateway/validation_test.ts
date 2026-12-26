@@ -8,6 +8,7 @@ Deno.test(
       [six, true],
       [six.slice(1), false],
       ["😀".repeat(5), false],
+      ["😀".repeat(3), false],
       ["가".repeat(25), false],
     ]) {
       if (password.safeParse(v).success !== want) throw Error("length");

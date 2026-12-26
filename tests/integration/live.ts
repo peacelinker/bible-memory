@@ -31,6 +31,16 @@ async function call(
   );
   return response.json() as Promise<any>;
 }
+const settings = await fetch(new URL("/auth/v1/settings", url), {
+  headers: { apikey },
+});
+const config = await settings.json();
+assert.equal(config.disable_signup, true, "Public signup must be disabled");
+assert.equal(
+  config.external.email,
+  true,
+  "Password provider required for gateway login",
+);
 const username = "test_" + randomUUID().replaceAll("-", "").slice(0, 10);
 const password = randomUUID().slice(0, 6);
 const auth = { username, password };
