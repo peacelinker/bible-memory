@@ -798,3 +798,18 @@ footer {
   background: var(--yellow);
   color: #292524;
 }
+
+.focus-nav button {
+  flex: 1;
+}
+.focus-hint {
+  background: var(--yellow);
+  color: #292524;
+}
+.focus-blank {
+  margin: 0;
+  padding: 0 1px;
+  font-weight: 700;
+  background: var(--light);
+  color: var(--deep);
+}

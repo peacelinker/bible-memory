@@ -1,4 +1,5 @@
 import {shown, Result, speak} from "./PracticeTools"
+import { focusParts } from "../engine/focus";
 import Coach from "./Coach"
 import { Answer } from "./Answer";
 import { useMemo, useState, useRef, useEffect } from "react";
@@ -6,7 +7,6 @@ import { Mic, Lightbulb, ArrowRight } from "lucide-react";
 import {
   chunks,
   cloze,
-  cues,
   grade,
   gradeChapter,
   IDS,
@@ -59,6 +59,7 @@ export default function Practice({
 }: Props) {
   const [index, move] = useState(0),
     [answer, set] = useState(""),
+    [revealed, reveal] = useState(false),
     [held, hold] = useState(false),
     [hint, show] = useState(false),
     [ratio, fade] = useState(0.35),
@@ -88,6 +89,8 @@ export default function Practice({
     id = run.ids[index],
     v = book.find((x) => x.id === id)!,
     text = v.text;
+  const focus = m === 2 || m === 3;
+  const position = IDS.indexOf(id);
   const chapter = IDS.filter((k) => k.split(":")[0] === id.split(":")[0]);
   const whole = m === 14,
     quiz = m >= 15 && m <= 18,
@@ -210,24 +213,13 @@ export default function Practice({
   const p = state.progress[id];
   const cue = () => {
     if (guess || m === 0 || m === 19 || held) return text;
-    if (m === 2 || m === 3) {
-      const xs = m === 2 ? cues(text).particles : cues(text).endings;
-      return (
-        <>
-          표현 후보 · {xs.join(" / ") || "없음"}
-          <br />
-          {text.split(/(\s+)/).map((w, i) => {
-            const end = xs.find((s) => w.endsWith(s));
-            return end ? (
-              <span key={i}>
-                {w.slice(0, -end.length)}
-                <mark>{end}</mark>
-              </span>
-            ) : (
-              w
-            );
-          })}
-        </>
+    if (focus) {
+      return focusParts(text, m).map((part, j) =>
+        part.blank ? (
+          <mark className="focus-blank" key={j}>
+            {revealed || graded ? part.text : "□".repeat(part.text.length)}
+          </mark>
+        ) : part.text,
       );
     }
     if (m === 4) return cloze(text, ratio);
@@ -253,6 +245,7 @@ export default function Practice({
     if (m === 11) return chunks(text)[0];
     return null;
   };
+  const prompt = cue();
   return (
     <section className="card stack">
       <div className="row">
@@ -323,7 +316,33 @@ export default function Practice({
             : "교정한 뒤 무단서로 전체를 다시 암송하세요."}
         </p>
       )}
-      {cue() && <div className="verse">{cue()}</div>}
+      {focus && (
+        <div className="row focus-nav">
+          <button disabled={position === 0} onClick={() => select(m, IDS[position - 1])}>
+            이전 성구
+          </button>
+          <button disabled={position === IDS.length - 1} onClick={() => select(m, IDS[position + 1])}>
+            다음 성구
+          </button>
+        </div>
+      )}
+      {focus && !graded && (
+        <div className="row">
+          <strong>{m === 2 ? "조사" : "어미"} {revealed ? "정답 확인" : "빈칸 채우기"}</strong>
+          <button
+            className="focus-hint"
+            aria-pressed={revealed}
+            onClick={() => {
+              reveal(!revealed);
+              show(true);
+            }}
+          >
+            <Lightbulb />
+            {revealed ? "다시 가리기" : "힌트"}
+          </button>
+        </div>
+      )}
+      {prompt && <div className="verse">{prompt}</div>}
       {neighbor && other && (
         <div>
           <b>
@@ -402,7 +421,7 @@ export default function Practice({
                       테스트
                     </button>
                   </div>
-                  <button
+                  {!focus && <button
                     className="hold"
                     aria-label="힌트"
                     title="누르는 동안 원문 보기"
@@ -432,7 +451,7 @@ export default function Practice({
                   >
                     <Lightbulb />
                     힌트
-                  </button>
+                  </button>}
                 </div>
               )}
               {whole && (
@@ -463,7 +482,7 @@ export default function Practice({
                     <Mic />
                     음성 입력
                   </button>
-                  <small>띄어쓰기 제외 · 힌트를 누르는 동안 원문 보기</small>
+                  <small>{focus ? "빈칸을 포함해 성구 전체를 입력하세요." : "띄어쓰기 제외 · 힌트를 누르는 동안 원문 보기"}</small>
                 </div>
               )}
               <div className="row">
@@ -539,7 +558,7 @@ export default function Practice({
                     {combined.ambiguous && "· 경계 확인 필요"}
                   </p>
                 )}
-                <p className="verse">{truth}</p>
+                {!focus && <p className="verse">{truth}</p>}
                 <button
                   className="primary"
                   onClick={() => select(whole ? 14 : 6)}
@@ -551,7 +570,7 @@ export default function Practice({
                     다음 단계 · {modes[m + 1]}
                   </button>
                 )}
-                {!whole && <button onClick={next}>다음 성구</button>}
+                {!whole && !focus && <button onClick={next}>다음 성구</button>}
               </>
             ))}
         </>
