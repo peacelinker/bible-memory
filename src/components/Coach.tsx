@@ -1,10 +1,10 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useLayoutEffect } from "react";
 import { Lightbulb, Mic, ChevronRight, RotateCcw } from "lucide-react";
 import { Answer } from "./Answer";
 import { HiddenVerse, VerseVisibility } from "./VerseVisibility";
 import { Result, speak } from "./PracticeTools";
 import { record, type State } from "../lib/state";
-import { grade, initials, type Grade } from "../engine";
+import { grade, initials, oralText, type Grade } from "../engine";
 import {
   type Lesson,
   segments,
@@ -79,12 +79,54 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
       step === 5 ||
       (step === 2 && (l.hits > 0 || (l.auto && l.reads >= l.readGoal))),
   );
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || hidden) return;
+    // Preserve wrapped rows without retaining the verse in the hidden DOM.
+    const rows = list.querySelectorAll("button");
+    const measure = () => {
+      for (const row of rows)
+        row.style.setProperty(
+          "--row-height",
+          row.getBoundingClientRect().height + "px",
+        );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    rows.forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [hidden, chunks]);
   const [live, setLive] = useState(!final && l.method !== "test"),
     [hint, expose] = useState(!hidden);
   const [mask, display] = useState(0),
     [selected, choose] = useState<number[]>([]);
-  const [answer, set] = useState(""),
+  const [entries, setEntries] = useState<string[]>([]),
     [composing, compose] = useState(false);
+  const fields = chunks.slice(target.from, target.to + 1).map((part, j) => {
+    const truth = text.slice(
+      Math.max(part.start, target.start),
+      Math.min(part.end, target.end),
+    );
+    const value = entries[j] ?? "";
+    const matched =
+      live && !!value.trim() && oralText(value) === oralText(truth);
+    return { number: target.from + j + 1, truth, value, matched };
+  });
+  const answer = fields
+    .map((field) => field.value)
+    .join(" ")
+    .trim();
+  const entered = fields.filter((field) => field.value.trim()).length;
+  const matched = fields.filter((field) => field.matched).length;
+  const [voiceIndex, selectVoice] = useState(0);
+  function edit(j: number, value: string) {
+    setEntries((prev) => {
+      const next = [...prev];
+      next[j] = value;
+      return next;
+    });
+  }
   const [score, result] = useState<Score>(),
     [notice, notify] = useState("");
   const start = useRef(Date.now()),
@@ -118,7 +160,8 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
   const change = (patch: Partial<Lesson>, s = state) =>
     save(updateLesson(s, key, { ...l, ...patch }));
   function reset(masked: boolean, feedback: boolean) {
-    set("");
+    setEntries([]);
+    selectVoice(0);
     compose(false);
     result(undefined);
     notify("");
@@ -273,7 +316,8 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
     });
     if (g && (success || (!chain && step !== 6))) result({ g, hint: clue });
     if (success && !typed) {
-      set("");
+      setEntries([]);
+      selectVoice(0);
       hide(true);
     }
   }
@@ -359,9 +403,9 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
         </small>
       </div>
       <progress aria-label="개별 구간 완료" value={done} max={n} />
-      {hidden && <HiddenVerse />}
       <div
-        className={hidden ? "part-list compact" : "part-list"}
+        ref={listRef}
+        className={hidden ? "part-list masked" : "part-list"}
         aria-label="청킹 구간"
       >
         {chunks.map((part, j) => {
@@ -394,6 +438,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
                 {j + 1}
                 {risk[j] ? " !" : parts[j].complete ? " ✓" : ""}
               </b>
+              {hidden && j === 0 && <HiddenVerse />}
               {!concealed && (
                 <span>{mask === 5 ? initials(part.text) : part.text}</span>
               )}
@@ -576,7 +621,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
                 ? step === 5
                   ? title
                   : "채점 구간 " + range
-                : "성구 전체 입력"}
+                : "구간별 입력"}
             </b>
             <small>
               {live
@@ -607,20 +652,55 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
           )}
           {!score && (
             <>
-              <Answer
-                truth={target.text}
-                value={answer}
-                live={live}
-                whole={false}
-                guess={false}
-                set={set}
-                compose={compose}
-                composing={composing}
-              />
+              <div className="chunk-answers">
+                <div className="row">
+                  <strong role="status">
+                    {live ? "일치 " + matched : "입력 " + entered}/
+                    {fields.length}
+                  </strong>
+                  {fields.length > 1 && <small>Enter로 다음 구간 이동</small>}
+                </div>
+                {fields.map((field, j) => (
+                  <div
+                    className="chunk-entry"
+                    key={field.number}
+                    onFocus={() => selectVoice(j)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key !== "Enter" ||
+                        composing ||
+                        event.nativeEvent.isComposing ||
+                        event.nativeEvent.keyCode === 229
+                      )
+                        return;
+                      event.preventDefault();
+                      event.currentTarget.nextElementSibling
+                        ?.querySelector("textarea")
+                        ?.focus();
+                    }}
+                  >
+                    <b aria-hidden="true">{field.number}</b>
+                    <Answer
+                      chunk={field}
+                      truth={field.truth}
+                      value={field.value}
+                      live={live}
+                      whole={false}
+                      guess={false}
+                      set={(value) => edit(j, value)}
+                      compose={compose}
+                      composing={composing && voiceIndex === j}
+                    />
+                  </div>
+                ))}
+              </div>
               <div className="row">
-                <button aria-label="음성 입력" onClick={() => speak(set)}>
+                <button
+                  aria-label="음성 입력"
+                  onClick={() => speak((value) => edit(voiceIndex, value))}
+                >
                   <Mic size={17} />
-                  음성 입력
+                  {target.from + voiceIndex + 1}구간 음성 입력
                 </button>
                 <button
                   className="primary"
@@ -633,7 +713,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
             </>
           )}
           {(step === 7 || (step === 0 && !live)) && hint && (
-            <button onClick={() => go(7)}>새 무단서 시험 시작</button>
+            <button onClick={() => go(7)}>입력 초기화</button>
           )}
           {(step === 0 || partial) && !open && (
             <button onClick={() => go(7)}>전체 암송 도전</button>
