@@ -14,10 +14,5 @@ export function VerseVisibility({
   );
 }
 export function HiddenVerse() {
-  return (
-    <p role="status" className="mask-note">
-      성구가 가려졌습니다. 기억나는 내용을 소리 내어 암송하거나 아래에 입력해
-      보세요.
-    </p>
-  );
+  return <em className="mask-note">천천히 떠올려 보세요</em>;
 }

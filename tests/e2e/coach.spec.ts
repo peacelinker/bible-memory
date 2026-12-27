@@ -17,6 +17,33 @@ async function setup(page: Page) {
   await expect(button(page, "힌트")).toHaveCount(0);
   await expect(button(page, "청킹 도우미")).toBeVisible();
 }
+for (const width of [320, 1366]) {
+  test(`전체 가리기 전후 세로 카드와 도구 위치 유지 (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await setup(page);
+    await page.evaluate(() => document.fonts.ready);
+    const layout = () =>
+      page.locator(".part-list .chunk, .coach-actions").evaluateAll((rows) =>
+        rows.map((row) => {
+          const { x, y, width, height } = row.getBoundingClientRect();
+          return [x, y + scrollY, width, height];
+        }),
+      );
+    const before = await layout();
+    expect(before).toHaveLength(p().length + 1);
+    await button(page, "성구 전체 가리기").click();
+    expect(await layout()).toEqual(before);
+    const list = page.locator(".part-list");
+    await expect(list.getByText("천천히 떠올려 보세요")).toHaveCount(1);
+    for (const part of p())
+      expect(await list.innerHTML()).not.toContain(part.text.trim());
+    await button(page, "성구 다시 보기").click();
+    await expect(list).toContainText(p()[0].text.trim());
+    expect(await layout()).toEqual(before);
+  });
+}
 test("도우미 반복과 진행, 장절 변경, 자기평가와 부분 채점", async ({
   page,
 }) => {

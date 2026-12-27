@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useLayoutEffect } from "react";
 import { Lightbulb, Mic, ChevronRight, RotateCcw } from "lucide-react";
 import { Answer } from "./Answer";
 import { HiddenVerse, VerseVisibility } from "./VerseVisibility";
@@ -174,6 +174,24 @@ function Session({
       (step === 2 && (l.hits > 0 || (l.auto && l.reads >= l.readGoal))),
   );
   const activeTool = tool && !hidden;
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || hidden) return;
+    // Preserve wrapped rows without retaining the verse in the hidden DOM.
+    const rows = list.querySelectorAll("button");
+    const measure = () => {
+      for (const row of rows)
+        row.style.setProperty(
+          "--row-height",
+          row.getBoundingClientRect().height + "px",
+        );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    rows.forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [hidden, activeTool, chunks]);
   const [live, setLive] = useState(!final && l.method !== "test"),
     [hint, expose] = useState(!hidden);
   const [mask, display] = useState(0),
@@ -472,11 +490,11 @@ function Session({
         </small>
       </div>
       <progress aria-label="개별 구간 완료" value={done} max={n} />
-      {hidden && <HiddenVerse />}
       {!activeTool && (
         <>
           <div
-            className={hidden ? "part-list compact" : "part-list"}
+            ref={listRef}
+            className={hidden ? "part-list masked" : "part-list"}
             aria-label="청킹 구간"
           >
             {chunks.map((part, j) => {
@@ -511,6 +529,7 @@ function Session({
                     {j + 1}
                     {risk[j] ? " !" : parts[j].complete ? " ✓" : ""}
                   </b>
+                  {hidden && j === 0 && <HiddenVerse />}
                   {!concealed && (
                     <span>
                       {mask === 5 ? (
