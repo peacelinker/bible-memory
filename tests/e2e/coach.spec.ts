@@ -105,6 +105,24 @@ test("도우미 반복과 진행, 장절 변경, 자기평가와 부분 채점",
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(319);
 });
+test("입력 초기화는 구간 답안을 비우고 단서 없이 시험을 시작한다", async ({
+  page,
+}) => {
+  await setup(page);
+  const fields = page.getByLabel("암송 답안");
+  await fields.first().fill("가");
+  await fields.last().fill("나");
+  await button(page, "테스트").click();
+  const reset = button(page, "입력 초기화");
+  await expect(reset).toBeVisible();
+  await reset.click();
+  await expect(fields.first()).toHaveValue("");
+  await expect(fields.last()).toHaveValue("");
+  await expect(
+    page.getByText("단서 없이 테스트", { exact: true }),
+  ).toBeVisible();
+  await expect(button(page, "성구 다시 보기")).toBeVisible();
+});
 test("가리기는 모든 단서보다 우선하고 공개 이력은 한 시도 동안 유지", async ({
   page,
 }) => {

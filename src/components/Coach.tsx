@@ -1003,7 +1003,7 @@ function Session({
             </>
           )}
           {(step === 7 || (step === 0 && !live)) && hint && (
-            <button onClick={() => go(7)}>새 무단서 시험 시작</button>
+            <button onClick={() => go(7)}>입력 초기화</button>
           )}
           {(step === 0 || partial) && !open && (
             <button onClick={() => go(7)}>전체 암송 도전</button>
