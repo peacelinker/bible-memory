@@ -162,3 +162,77 @@ test("한 구간과 빈칸 회귀, 가리기 전환 후 한글 조합", async ({
   await expect(page.locator(".verse").first()).toContainText("□");
   await expect(button(page, "힌트")).toBeVisible();
 });
+test("맞춤 청킹 · 오답 재시도와 단서 제거", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  await setup(page);
+  await button(page, "청킹 도우미").click();
+  await page.getByLabel("청킹 난이도").selectOption("fine");
+  await button(page, "부분 빈칸").click();
+  const boxes = page.getByRole("textbox", { name: /^빈칸 / });
+  await boxes.first().fill("X");
+  await button(page, "빈칸 채점").click();
+  await expect(page.locator(".coach")).toContainText("오답");
+  await button(page, "틀린 빈칸만 다시 풀기").click();
+  await expect(boxes.first()).toHaveValue("");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await button(page, "성구 전체 가리기").click();
+  await expect(boxes).toHaveCount(0);
+  await expect(page.locator(".coach")).not.toContainText(p()[0].text.trim());
+});
+test("복수 표현·빈칸 정답과 IME, 난이도별 복원, 비교 시험", async ({
+  page,
+}) => {
+  await setup(page);
+  const click = (s: string) => button(page, s).click();
+  await click("청킹 도우미");
+  await page.getByLabel("표현 강조").selectOption("복수");
+  expect(await page.locator(".part-list mark").count()).toBeGreaterThan(0);
+  await click("부분 빈칸");
+  await page.getByLabel("빈칸 유형").selectOption("복수");
+  const field = page.getByLabel("빈칸 1", { exact: true });
+  await field.dispatchEvent("compositionstart");
+  await expect(button(page, "빈칸 채점")).toBeDisabled();
+  await field.dispatchEvent("compositionend");
+  const p = JSON.parse(readFileSync("data/learning/profiles.json", "utf8"))[0];
+  let n = 0;
+  for (const [a, b, k] of p.focus)
+    if (k === "복수")
+      await page
+        .getByLabel("빈칸 " + ++n, { exact: true })
+        .fill(v.text.slice(a, b));
+  await click("빈칸 채점");
+  await expect(page.locator(".coach")).toContainText(n + "/" + n + " 정답");
+  await click("다음 난이도");
+  await expect(page.getByLabel("빈칸 유형")).toHaveValue("25%");
+  await click("구간으로 돌아가기");
+  await page.getByLabel("청킹 난이도").selectOption("wide");
+  await page.getByLabel("성구 선택").selectOption("1:13");
+  await click("청킹 도우미");
+  await click("유사 성구 비교");
+  await click("교차 시험");
+  await expect(page.getByLabel(/비교 답안/)).toHaveCount(2);
+  await click("비교 채점");
+  await expect(page.locator(".guide")).toContainText("불일치");
+  await click("성구 전체 가리기");
+  await expect(page.getByLabel(/비교 답안/)).toHaveCount(0);
+  await page.getByLabel("성구 선택").selectOption("1:1");
+  await expect(page.getByLabel("청킹 난이도")).toHaveValue("wide");
+});
+test("앞뒤 절 연결은 절 경계를 보존하고 전체 성적과 분리", async ({ page }) => {
+  await setup(page);
+  await button(page, "청킹 도우미").click();
+  await button(page, "다음 절 연결").click();
+  await button(page, "연결 시험").click();
+  const b = JSON.parse(
+    readFileSync("data/verified/revelation.krv.json", "utf8"),
+  )[1];
+  await page.getByLabel("1:1 연결 답안").fill(p().at(-1)!.text.trim());
+  await page
+    .getByLabel("1:2 연결 답안")
+    .fill(segments(b.text, b.id)[0].text.trim());
+  await button(page, "연결 채점").click();
+  await expect(page.locator(".coach")).toContainText("두 구간 일치");
+  await expect(page.getByText(/Lv.0/).first()).toBeVisible();
+});

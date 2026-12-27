@@ -1,0 +1,24 @@
+{
+  "sha256": "7e774038a78319ad7706b9eb3e88e785c6bd765bf315b63fd281011c366384b9",
+  "total": 404,
+  "analyzed": 404,
+  "generated": 404,
+  "passed": 404,
+  "reviewed": 0,
+  "pending": 404,
+  "approved": 0,
+  "failures": [],
+  "errors": {},
+  "priority": 74,
+  "similar": 127,
+  "expressions": {
+    "조사": 2954,
+    "복수": 251,
+    "어미": 1648,
+    "접속": 171,
+    "수량": 310,
+    "명칭": 184,
+    "핵심": 1881,
+    "대명사": 600
+  }
+}

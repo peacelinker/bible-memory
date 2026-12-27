@@ -6,8 +6,8 @@ import type { State } from "../lib/state";
 import report from "../../data/verification-report.json" with { type: "json" };
 export { segments } from "./segments";
 export type { Lesson };
-export const lessonKey = (id: string) =>
-  [id, report.sha256, boundaryVersion].join("@");
+export const lessonKey = (id: string, level = 0) =>
+  [id, report.sha256, boundaryVersion * 10 + level].join("@");
 export function fresh(n: number): Lesson {
   return {
     step: 0,

@@ -11,6 +11,7 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     env:
+      APPROVED_CHUNKING_SHA256: ${{ vars.APPROVED_CHUNKING_SHA256 }}
       APPROVED_SCRIPTURE_SHA256: ${{ vars.APPROVED_SCRIPTURE_SHA256 }}
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}

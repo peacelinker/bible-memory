@@ -149,3 +149,52 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.coach mark {
+  background: #facc15;
+  color: #292524;
+  font-weight: 800;
+  border-radius: 3px;
+}
+.coach mark[data-kind="복수"] {
+  border-bottom: 3px double #292524;
+}
+.coach mark[data-kind="접속"] {
+  text-decoration: underline;
+}
+.coach mark[data-kind="나의 오답"] {
+  text-decoration: underline wavy #dc2626;
+}
+.coach .cloze-line {
+  line-height: 2.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.coach .slot {
+  display: inline-grid;
+  vertical-align: middle;
+  max-width: 100%;
+  line-height: 1.5;
+}
+.coach .slot input {
+  width: 5em;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px;
+  text-align: center;
+  border: 2px solid #a16207;
+}
+.coach .methods > * {
+  min-width: 0;
+}
+.coach .guide select,
+.coach .guide input {
+  min-width: 0;
+  max-width: 100%;
+}
+.coach .guide {
+  overflow-wrap: anywhere;
+}
+.coach .guide select {
+  font-size: 14px;
+  padding-inline: 6px;
+}

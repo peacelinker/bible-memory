@@ -17,6 +17,17 @@ const part = z.strictObject({
 export const lessonSchema = z
   .strictObject({
     step: count.max(8),
+    drills: z
+      .record(
+        z.string().regex(/^\d{1,3}$/),
+        z.strictObject({
+          right: count,
+          wrong: count,
+          unanswered: count,
+          pending: z.boolean(),
+        }),
+      )
+      .optional(),
     index: count,
     reverse: z.boolean(),
     reads: count,
