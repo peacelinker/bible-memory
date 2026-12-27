@@ -448,7 +448,7 @@ function App() {
       ) : book.length ? (
         <>
           <div className="row">
-            <button onClick={() => launch([chapter + ":1"], 12)}>
+            <button onClick={() => launch(IDS.filter((key) => key.startsWith(chapter + ":")), 6)}>
               장별 암송
             </button>
             <button onClick={() => launch([chapter + ":1"], 14)}>

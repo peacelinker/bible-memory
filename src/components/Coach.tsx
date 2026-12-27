@@ -52,7 +52,7 @@ type Props = {
   text: string;
   state: State;
   save: (s: State) => void;
-  next: () => void;
+  next?: () => void;
   advance: () => void;
 };
 type Score = {
@@ -686,7 +686,6 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
                       value={field.value}
                       live={live}
                       whole={false}
-                      guess={false}
                       set={(value) => edit(j, value)}
                       compose={compose}
                       composing={composing && voiceIndex === j}
@@ -832,7 +831,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
             <button onClick={() => go(2, n - 1, true)}>
               역방향 연결 재도전
             </button>
-            <button onClick={next}>다음 성구 학습</button>
+            {next && <button onClick={next}>다음 성구 학습</button>}
             <button onClick={advance}>다음 단계 · 조사 집중</button>
             <button onClick={() => go(0)}>자유 연습</button>
           </div>

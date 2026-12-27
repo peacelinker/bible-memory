@@ -51,17 +51,73 @@ test("장별 통암송과 계획 변경", async ({ page }) => {
   await page.getByText("계획 저장").click();
   await expect(page.getByText(/학습 20절/)).toBeVisible();
 });
-test("장·절 구분자를 생략하면 다른 장절이 될 수 있어 오답 처리한다", async ({
+test("훈련 목록과 절 이동, 무작위 순서 및 통암송 답안 보존", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "암송", exact: true }).click();
-  await page.getByLabel("훈련 방식").selectOption("10");
-  const text = await page.locator(".verse").first().textContent();
-  const verse = verses.find((x: { text: string }) => x.text === text);
-  await page.getByLabel("암송 답안").fill(verse.id.replace(":", ""));
-  await page.getByText("채점하기").click();
-  await expect(page.getByText(/✗ 불일치/)).toBeVisible({ timeout: 1000 });
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("암송").click();
+  const mode = page.getByLabel("훈련 방식"),
+    verse = page.getByLabel("성구 선택");
+  await expect(mode.locator("option")).toHaveCount(16);
+  for (const title of ["주간", "월간", "분기별"])
+    await expect(mode.locator("option")).toContainText([title + " 모의고사"]);
+  expect(await mode.textContent()).not.toMatch(
+    /유사 성구|장·절 맞히기|순방향 연결|역방향 연결|모의고시/,
+  );
+  for (const key of [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "8",
+    "9",
+    "11",
+    "14",
+    "19",
+  ]) {
+    await mode.selectOption(key);
+    if (key !== "9") await verse.selectOption("1:1");
+    const first = await verse.inputValue();
+    if (key === "14") await page.getByLabel("암송 답안").fill("가\n나");
+    await btn("다음 절").click();
+    expect(await verse.inputValue()).not.toBe(first);
+    if (key === "14") {
+      await expect(page.getByLabel("암송 답안")).toBeFocused();
+      await expect(page.getByLabel("암송 답안")).toHaveJSProperty(
+        "selectionStart",
+        2,
+      );
+    }
+    await btn("이전 절").click();
+    await expect(verse).toHaveValue(first);
+    await expect(mode).toHaveValue(key);
+    if (key === "14")
+      await expect(page.getByLabel("암송 답안")).toHaveValue("가\n나");
+  }
+});
+test("모의고사 이동 중 미제출 답안 복원과 중복 제출 차단", async ({ page }) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("암송").click();
+  await page.getByRole("button", { name: /1차 시험/ }).click();
+  const input = page.getByLabel("암송 답안");
+  await input.fill("첫 답안");
+  await btn("다음 절").click();
+  await input.fill("두 번째");
+  await btn("이전 절").click();
+  await expect(input).toHaveValue("첫 답안");
+  await btn("제출").click();
+  await expect(input).toHaveValue("두 번째");
+  await btn("이전 절").click();
+  await expect(btn("제출")).toHaveCount(0);
+  await expect(page.getByText("제출 완료", { exact: true })).toBeVisible();
+  await expect(page.locator(".verse")).toHaveCount(0);
+  await btn("다음 절").click();
+  await expect(input).toHaveValue("두 번째");
 });
 test("초성 우선, 누르는 동안만 힌트, 실시간 검사와 공백 없는 테스트", async ({
   page,
@@ -122,7 +178,7 @@ for (const [mode, name] of [
     await expect(cue).toContainText("□");
     const masked = await cue.textContent();
     expect(masked).not.toBe(verses[0].text);
-    await expect(button("이전 성구")).toBeDisabled();
+    await expect(button("이전 절")).toBeDisabled();
     await button("힌트").click();
     await expect(cue).toHaveText(verses[0].text);
     await expect(cue.locator("mark").first()).toBeVisible();
@@ -130,22 +186,60 @@ for (const [mode, name] of [
     await expect(cue).toHaveText(masked!);
     await page.getByLabel("암송 답안").fill("X");
     await button("힌트").click();
-    await button("다음 성구").click();
+    await button("다음 절").click();
     await expect(verse).toHaveValue("1:2");
     await expect(page.getByLabel("암송 답안")).toHaveValue("");
     await expect(cue).toContainText("□");
-    await button("이전 성구").click();
+    await button("이전 절").click();
     await expect(verse).toHaveValue("1:1");
     await verse.selectOption("1:20");
-    await button("다음 성구").click();
+    await button("다음 절").click();
     await expect(verse).toHaveValue("2:1");
-    await button("이전 성구").click();
+    await button("이전 절").click();
     await expect(verse).toHaveValue("1:20");
     await verse.selectOption("22:21");
-    await expect(button("다음 성구")).toBeDisabled();
+    await expect(button("다음 절")).toBeDisabled();
     await expect(page.getByLabel("훈련 방식")).toHaveValue(mode);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
+  });
+}
+for (const mode of ["15", "16", "17", "18"]) {
+  test("시험 범위 내 절 이동과 건너뛴 답안 복원 " + mode, async ({ page }) => {
+    await page.goto("/");
+    const btn = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await btn("암송").click();
+    const select = page.getByLabel("훈련 방식");
+    const input = page.getByLabel("암송 답안");
+    if (mode === "15" || mode === "16") {
+      await select.selectOption("6");
+      await input.fill("가");
+      await btn("채점하기").click();
+      await btn("다음 절").click();
+      await input.fill("나");
+      await btn("채점하기").click();
+    }
+    await select.selectOption(mode);
+    await expect(btn("이전 절")).toBeDisabled();
+    await input.fill("임시 답안");
+    await btn("다음 절").click();
+    await expect(input).toHaveValue("");
+    await btn("이전 절").click();
+    await expect(input).toHaveValue("임시 답안");
+    await btn("다음 절").click();
+    if (mode === "15" || mode === "16") {
+      await expect(btn("다음 절")).toBeDisabled();
+      await input.fill("두 번째");
+      await btn("제출").click();
+      await expect(input).toHaveValue("임시 답안");
+      await expect(page.locator(".verse")).toHaveCount(0);
+      await btn("제출").click();
+      await expect(
+        page.getByText(/시험 결과 · 0 \/2|시험 결과 · 0 \/ 2/),
+      ).toBeVisible();
+      await expect(page.locator("details")).toHaveCount(2);
+    }
   });
 }
