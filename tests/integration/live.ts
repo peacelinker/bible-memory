@@ -56,7 +56,17 @@ const state = {
   notes: { "1:1": "private" },
   errors: [],
   attempts: [],
-  settings: { size: 18, dark: false, coach: { [lessonKey("1:1")]: fresh(3) } },
+  settings: {
+    size: 18,
+    dark: false,
+    coach: {
+      [lessonKey("1:1")]: fresh(3),
+      [lessonKey("1:1", 1)]: {
+        ...fresh(8),
+        drills: { 43: { wrong: 1, right: 0, unanswered: 0, pending: true } },
+      },
+    },
+  },
 };
 await call("signup", { ...auth, password: password.slice(1) }, "", 400);
 await call("signup", { ...auth, username: "SDM_04a" }, "", 409);

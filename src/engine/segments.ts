@@ -1,11 +1,11 @@
 export type Segment = { start: number; end: number; text: string };
 // UTF-16 offsets of the first word in each following segment. Bump when rules or overrides change.
-export const boundaryVersion = 1;
-const reviewed: Record<string, number[]> = { "1:1": [13, 28, 40, 53, 68] };
+export const boundaryVersion = 2;
+import { profile } from "./profile.ts";
 export function segments(
   text: string,
   id = "",
-  cuts = reviewed[id],
+  cuts = id ? profile(id).standard : undefined,
   width = 17,
 ): Segment[] {
   if (!text) return [];
@@ -13,7 +13,7 @@ export function segments(
   const offsets = words.map((w) => w.index);
   if (
     cuts &&
-    cuts.some((pos, i) => pos <= (cuts[i - 1] ?? 0) || !offsets.includes(pos))
+    cuts.some((pos, i) => pos <= (cuts?.[i - 1] ?? 0) || !offsets.includes(pos))
   )
     throw Error("잘못된 청킹 경계");
   if (!cuts) {

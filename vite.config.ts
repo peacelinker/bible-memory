@@ -15,6 +15,15 @@ export default defineConfig(({ mode, command }) => {
     execFileSync(process.execPath, ["scripts/verify-scripture.ts"], {
       stdio: "inherit",
     });
+  if (mode === "production" || sha)
+    execFileSync(
+      process.execPath,
+      [
+        "scripts/verify-learning.ts",
+        ...(mode === "production" ? ["--release"] : []),
+      ],
+      { stdio: "inherit" },
+    );
   if (
     mode === "production" &&
     (!process.env.VITE_SUPABASE_URL?.startsWith("https://") ||

@@ -15,7 +15,7 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check && pnpm lint && pnpm test
+      - run: pnpm check && pnpm lint && pnpm verify:chunking && pnpm test
       - run: pnpm exec deno check supabase/functions/gateway/index.ts
       - run: pnpm exec deno test --config supabase/functions/gateway/deno.json supabase/functions/gateway/validation_test.ts
       - run: pnpm exec playwright install --with-deps chromium --only-shell
@@ -31,6 +31,7 @@ jobs:
         run: |
           node scripts/verify-scripture.ts
           pnpm exec playwright test verified.spec.ts coach.spec.ts
+          VITE_SUPABASE_URL=http://127.0.0.1:5173 VITE_SUPABASE_PUBLISHABLE_KEY=mock pnpm exec playwright test coach-sync.spec.ts
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -48,4 +49,6 @@ jobs:
         with:
           version: latest
       - name: Disposable local Supabase Auth, gateway, admin and RLS
+        env:
+          APPROVED_SCRIPTURE_SHA256: ${{ vars.APPROVED_SCRIPTURE_SHA256 }}
         run: bash scripts/test-local.sh

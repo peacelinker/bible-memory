@@ -1,10 +1,10 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useLayoutEffect } from "react";
 import { Lightbulb, Mic, ChevronRight, RotateCcw } from "lucide-react";
 import { Answer } from "./Answer";
 import { HiddenVerse, VerseVisibility } from "./VerseVisibility";
 import { Result, speak } from "./PracticeTools";
 import { record, type State } from "../lib/state";
-import { grade, initials, type Grade } from "../engine";
+import { grade, initials, oralText, type Grade } from "../engine";
 import {
   type Lesson,
   segments,
@@ -16,6 +16,17 @@ import {
   locate,
 } from "../engine/coach";
 import "./coach.css";
+import { routeFor } from "../engine/route";
+import { Drill, Compare, Highlight, Bridge } from "./Drill";
+import {
+  profile,
+  levels,
+  kinds,
+  strategies,
+  words,
+  type Level,
+  type Span,
+} from "../engine/profile";
 
 const names = [
   "자유롭게 연습하기",
@@ -48,6 +59,7 @@ const displays = [
   "모든 구간의 초성만 표시",
 ];
 type Props = {
+  book: { id: string; text: string }[];
   id: string;
   text: string;
   state: State;
@@ -60,18 +72,100 @@ type Score = {
   hint: boolean;
   analysis?: ReturnType<typeof diagnostics>;
 };
-export default function Coach({ id, text, state, save, next, advance }: Props) {
-  const chunks = useMemo(() => segments(text, id), [id, text]);
-  const key = lessonKey(id),
+export default function Coach(props: Props) {
+  const { id, state } = props;
+  const [level, setLevel] = useState<Level>(() =>
+    levels.reduce((x, y) =>
+      (state.settings.coach?.[lessonKey(id, levels.indexOf(y))]?.at ?? 0) >
+      (state.settings.coach?.[lessonKey(id, levels.indexOf(x))]?.at ?? 0)
+        ? y
+        : x,
+    ),
+  );
+  return (
+    <Session
+      key={level}
+      {...props}
+      level={level}
+      switchLevel={(l) => {
+        const k = lessonKey(id, levels.indexOf(l));
+        props.save(
+          updateLesson(
+            state,
+            k,
+            state.settings.coach?.[k] ?? fresh(profile(id)[l].length + 1),
+          ),
+        );
+        setLevel(l);
+      }}
+    />
+  );
+}
+function Session({
+  id,
+  text,
+  state,
+  save,
+  next,
+  advance,
+  book,
+  level,
+  switchLevel,
+}: Props & { level: Level; switchLevel: (l: Level) => void }) {
+  const p = profile(id),
+    other = book.find((x) => x.id === p.other);
+  const chunks = useMemo(
+    () => segments(text, id, p[level]),
+    [id, text, p, level],
+  );
+  const key = lessonKey(id, levels.indexOf(level)),
     n = chunks.length,
     previous = state.settings.coach?.[key];
   const l = previous?.parts.length === n ? previous : fresh(n);
   const { index: i, step, parts, reverse } = l;
+  const [tool, setTool] = useState(""),
+    [focus, mark] = useState("끄기");
+  const mistakes = [
+    ...new Set([
+      ...Object.entries(l.drills ?? {})
+        .filter(([, d]) => d.pending)
+        .map(([a]) => +a),
+      ...state.errors
+        .filter(
+          (e) =>
+            !e.resolved &&
+            e.verseId === id &&
+            e.type !== "insert" &&
+            text[e.expectedIndex] === e.expected,
+        )
+        .map((e) => e.expectedIndex),
+    ]),
+  ];
+  const recommendation = routeFor(state, id, mistakes, l);
+  const spans: Span[] =
+    focus === "나의 오답"
+      ? words(text)
+          .filter(([a, b]) => mistakes.some((m) => m >= a && m < b))
+          .map(([a, b]) => [a, b, focus])
+      : p.focus.filter((s) => focus === "전체" || focus === s[2]);
+  const practiceTool = (name: string) => {
+    reset(false, false);
+    setTool(name);
+    hintLocked.current = true;
+    panel(true);
+  };
+  const v = { id, text };
+  const pos = book.findIndex((v) => v.id === id);
+  const neighbors = book
+    .slice(Math.max(0, pos - 1), pos + 2)
+    .filter((x) => x.id !== id);
+  const adjacent = neighbors.find((x) => x.id === tool);
+
   const final = step === 7 || step === 8,
     partial = step >= 2 && step <= 6,
     chain = step === 3 || step === 4;
   const target = targetRange(chunks, step, i);
-  const [open, panel] = useState(step !== 0),
+  const [open, panel] = useState(step !== 0 || !!previous),
     [intro, explain] = useState(step === 0);
   const [hidden, hide] = useState(
     final ||
@@ -79,12 +173,55 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
       step === 5 ||
       (step === 2 && (l.hits > 0 || (l.auto && l.reads >= l.readGoal))),
   );
+  const activeTool = tool && !hidden;
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || hidden) return;
+    // Preserve wrapped rows without retaining the verse in the hidden DOM.
+    const rows = list.querySelectorAll("button");
+    const measure = () => {
+      for (const row of rows)
+        row.style.setProperty(
+          "--row-height",
+          row.getBoundingClientRect().height + "px",
+        );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    rows.forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [hidden, activeTool, chunks]);
   const [live, setLive] = useState(!final && l.method !== "test"),
     [hint, expose] = useState(!hidden);
   const [mask, display] = useState(0),
     [selected, choose] = useState<number[]>([]);
-  const [answer, set] = useState(""),
+  const [entries, setEntries] = useState<string[]>([]),
     [composing, compose] = useState(false);
+  const fields = chunks.slice(target.from, target.to + 1).map((part, j) => {
+    const truth = text.slice(
+      Math.max(part.start, target.start),
+      Math.min(part.end, target.end),
+    );
+    const value = entries[j] ?? "";
+    const matched =
+      live && !!value.trim() && oralText(value) === oralText(truth);
+    return { number: target.from + j + 1, truth, value, matched };
+  });
+  const answer = fields
+    .map((field) => field.value)
+    .join(" ")
+    .trim();
+  const entered = fields.filter((field) => field.value.trim()).length;
+  const matched = fields.filter((field) => field.matched).length;
+  const [voiceIndex, selectVoice] = useState(0);
+  function edit(j: number, value: string) {
+    setEntries((prev) => {
+      const next = [...prev];
+      next[j] = value;
+      return next;
+    });
+  }
   const [score, result] = useState<Score>(),
     [notice, notify] = useState("");
   const start = useRef(Date.now()),
@@ -118,7 +255,10 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
   const change = (patch: Partial<Lesson>, s = state) =>
     save(updateLesson(s, key, { ...l, ...patch }));
   function reset(masked: boolean, feedback: boolean) {
-    set("");
+    setTool("");
+    mark("끄기");
+    setEntries([]);
+    selectVoice(0);
     compose(false);
     result(undefined);
     notify("");
@@ -145,6 +285,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
     panel(true);
   }
   function reveal() {
+    setTool("");
     hintLocked.current = true;
     hide(false);
     display(0);
@@ -209,7 +350,16 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
         clue,
         (Date.now() - start.current) / 1000,
       );
-      change({ parts: list, method, step: 8 }, updated);
+      const drills =
+        l.drills && g.pass && !clue
+          ? Object.fromEntries(
+              Object.entries(l.drills).map(([k, d]) => [
+                k,
+                { ...d, pending: false },
+              ]),
+            )
+          : l.drills;
+      change({ parts: list, method, step: 8, drills }, updated);
       result({ g, hint: clue, analysis });
       panel(true);
       return;
@@ -217,13 +367,11 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
     if (!partial) return;
     if (!success) {
       if (g && (chain || step === 6)) {
-        const selected = chunks
-          .slice(target.from, target.to + 1)
-          .map((x) => ({
-            ...x,
-            start: x.start - target.start,
-            end: x.end - target.start,
-          }));
+        const selected = chunks.slice(target.from, target.to + 1).map((x) => ({
+          ...x,
+          start: x.start - target.start,
+          end: x.end - target.start,
+        }));
         const info = diagnostics(selected, answer);
         info.errors.forEach((count, j) => {
           if (!count) return;
@@ -273,7 +421,8 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
     });
     if (g && (success || (!chain && step !== 6))) result({ g, hint: clue });
     if (success && !typed) {
-      set("");
+      setEntries([]);
+      selectVoice(0);
       hide(true);
     }
   }
@@ -323,6 +472,14 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
         ? "구간 " + range
         : "구간 " + (i + 1) + "/" + n;
   const ready = partial && l.hits >= (step === 2 ? l.goal : 1);
+  function recommended() {
+    const a = recommendation.action;
+    if (a === "전체") return go(7);
+    if (a === "읽기") return go(1);
+    if (a === "역방향") return go(2, n - 1, true);
+    if (a === "취약") return go(2, weakest);
+    practiceTool(a === "핵심 집중" ? "25%" : a);
+  }
   const methods = (
     <div className="methods">
       <button onClick={() => go(2)}>순방향 연결 암송</button>
@@ -359,50 +516,67 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
         </small>
       </div>
       <progress aria-label="개별 구간 완료" value={done} max={n} />
-      {hidden && <HiddenVerse />}
-      <div
-        className={hidden ? "part-list compact" : "part-list"}
-        aria-label="청킹 구간"
-      >
-        {chunks.map((part, j) => {
-          const active =
-            !final &&
-            (j === i ||
-              (chain && j >= target.from && j <= target.to) ||
-              (step === 5 && j === i + 1));
-          const concealed =
-            hidden ||
-            (mask === 1 && j !== i) ||
-            (mask === 2 && selected.includes(j)) ||
-            (mask === 3 && j < Math.ceil(n / 2)) ||
-            (mask === 4 && j >= Math.floor(n / 2));
-          return (
-            <button
-              key={j}
-              className={[
-                "chunk",
-                active ? "current" : "",
-                risk[j] ? "trouble" : "",
-              ].join(" ")}
-              onClick={() => selectChunk(j)}
-              aria-current={active ? "step" : undefined}
-              disabled={
-                final || step === 1 || (step === 5 && j === n - 1 && mask !== 2)
-              }
-            >
-              <b>
-                {j + 1}
-                {risk[j] ? " !" : parts[j].complete ? " ✓" : ""}
-              </b>
-              {!concealed && (
-                <span>{mask === 5 ? initials(part.text) : part.text}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {!activeTool && (
+        <>
+          <div
+            ref={listRef}
+            className={hidden ? "part-list masked" : "part-list"}
+            aria-label="청킹 구간"
+          >
+            {chunks.map((part, j) => {
+              const active =
+                !final &&
+                (j === i ||
+                  (chain && j >= target.from && j <= target.to) ||
+                  (step === 5 && j === i + 1));
+              const concealed =
+                hidden ||
+                (mask === 1 && j !== i) ||
+                (mask === 2 && selected.includes(j)) ||
+                (mask === 3 && j < Math.ceil(n / 2)) ||
+                (mask === 4 && j >= Math.floor(n / 2));
+              return (
+                <button
+                  key={j}
+                  className={[
+                    "chunk",
+                    active ? "current" : "",
+                    risk[j] ? "trouble" : "",
+                  ].join(" ")}
+                  onClick={() => selectChunk(j)}
+                  aria-current={active ? "step" : undefined}
+                  disabled={
+                    final ||
+                    step === 1 ||
+                    (step === 5 && j === n - 1 && mask !== 2)
+                  }
+                >
+                  <b>
+                    {j + 1}
+                    {risk[j] ? " !" : parts[j].complete ? " ✓" : ""}
+                  </b>
+                  {hidden && j === 0 && <HiddenVerse />}
+                  {!concealed && (
+                    <span>
+                      {mask === 5 ? (
+                        initials(part.text)
+                      ) : (
+                        <Highlight
+                          text={part.text}
+                          start={part.start}
+                          spans={spans}
+                        />
+                      )}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
       <div className="coach-actions">
-        {!finished && !score && (
+        {!activeTool && !finished && !score && (
           <div className="feedback" role="group" aria-label="연습 방식">
             <button aria-pressed={live} onClick={() => feedback(true)}>
               실시간 체크
@@ -412,16 +586,26 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
             </button>
           </div>
         )}
-        <button aria-expanded={open} onClick={() => panel(!open)}>
+        <button
+          aria-expanded={open}
+          onClick={() => {
+            setTool("");
+            panel(!open);
+          }}
+        >
           <Lightbulb size={18} />
           청킹 도우미
         </button>
         <VerseVisibility
           hidden={hidden}
-          toggle={() => (hidden ? reveal() : hide(true))}
+          toggle={() => {
+            setTool("");
+            if (hidden) reveal();
+            else hide(true);
+          }}
         />
       </div>
-      {!hidden && !final && step !== 1 && (
+      {!activeTool && !hidden && !final && step !== 1 && (
         <label>
           단서 표시
           <select
@@ -444,12 +628,163 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
           )}
         </label>
       )}
-      {open && (
+      {activeTool && (
+        <>
+          <button onClick={() => setTool("")}>구간으로 돌아가기</button>
+          {adjacent ? (
+            <Bridge
+              pair={adjacent === book[pos - 1] ? [adjacent, v] : [v, adjacent]}
+            />
+          ) : tool !== "비교" ? (
+            <Drill
+              initial={tool}
+              v={v}
+              lesson={l}
+              index={i}
+              level={level}
+              mistakes={mistakes}
+              save={change}
+              recall={() => {
+                go(2, i);
+                reset(true, false);
+              }}
+              finish={() => go(7)}
+            />
+          ) : (
+            other && <Compare v={v} other={other} />
+          )}
+        </>
+      )}
+      {open && !activeTool && (
         <aside className="guide stack">
           <div className="row">
             <strong>청킹 도우미</strong>
             <button onClick={() => panel(false)}>도우미 닫기</button>
           </div>
+          {!final && !score && (
+            <>
+              {!hidden && mask === 0 && (
+                <>
+                  <div className="methods">
+                    <label>
+                      청킹 난이도
+                      <select
+                        value={level}
+                        onChange={(e) => switchLevel(e.target.value as Level)}
+                      >
+                        {levels.map((x, j) => (
+                          <option key={x} value={x}>
+                            {["중급", "초급", "고급"][j]} ·{p[x].length + 1}구간
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      표현 강조
+                      <select
+                        value={focus}
+                        onChange={(e) => mark(e.target.value)}
+                      >
+                        {[
+                          "끄기",
+                          "전체",
+                          ...kinds.filter((k) =>
+                            p.focus.some((s) => s[2] === k),
+                          ),
+                          ...(mistakes.length ? ["나의 오답"] : []),
+                        ].map((k) => (
+                          <option key={k}>{k}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {step === 0 && (
+                    <button className="primary" onClick={recommended}>
+                      추천 · {recommendation.description}
+                    </button>
+                  )}
+                  <strong>
+                    {mistakes.length
+                      ? "이전에 놓친 표현을 빈칸으로 다시 풀어 보세요."
+                      : weak
+                        ? "취약 구간부터 다시 연결하세요."
+                        : state.progress[id]?.level >= 4
+                          ? "전체 암송 도전으로 바로 시작하세요."
+                          : strategies[p.type]}
+                  </strong>
+                  <details>
+                    <summary>과정 선택</summary>
+                    <div className="methods">
+                      <button onClick={() => go(1)}>
+                        초보자 · 단계별 완성
+                      </button>
+                      <button onClick={() => practiceTool("25%")}>
+                        일반 · 핵심 집중
+                      </button>
+                      <button onClick={() => (weak ? go(2, weakest) : go(7))}>
+                        숙련자 · {weak ? "취약점 집중" : "전체 시험"}
+                      </button>
+                    </div>
+                    <small>
+                      복습 대상 {recommendation.due}절{" "}
+                      {recommendation.tight &&
+                        "· 계획 시간에 맞춰 핵심 위주로 연습하세요."}
+                    </small>
+                  </details>
+                  <details open={step === 1}>
+                    <summary>구조와 기억 포인트</summary>
+                    <small>
+                      문법 표시는 자동 분석 후보입니다. 위치와 표현을 함께
+                      확인하세요.
+                    </small>
+                    {segments(text, id).map((s, j) => (
+                      <p key={j}>
+                        {j + 1} · {p.roles[j]}　{s.text.trim().split(" ")[0]} …{" "}
+                        {s.text.trim().split(" ").at(-1)}
+                      </p>
+                    ))}
+                    {p.focus
+                      .filter((x) => ["복수", "수량", "접속"].includes(x[2]))
+                      .slice(0, 4)
+                      .map(([a, b, k]) => (
+                        <p key={a}>
+                          {k} ·{" "}
+                          {text.slice(
+                            text.lastIndexOf(" ", a - 1) + 1,
+                            text.indexOf(" ", b) < 0
+                              ? text.length
+                              : text.indexOf(" ", b),
+                          )}
+                        </p>
+                      ))}
+                  </details>
+                  <div className="methods">
+                    <button onClick={() => practiceTool("빈칸")}>
+                      부분 빈칸
+                    </button>
+                    <button
+                      onClick={() => {
+                        go(6);
+                        display(5);
+                      }}
+                    >
+                      초성 암송
+                    </button>
+                    {other && (
+                      <button onClick={() => practiceTool("비교")}>
+                        유사 성구 비교
+                      </button>
+                    )}
+                    {neighbors.map((x) => (
+                      <button key={x.id} onClick={() => practiceTool(x.id)}>
+                        {x === book[pos - 1] ? "이전" : "다음"} 절 연결
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
           {step === 0 ? (
             <>
               <b>청킹이란?</b>
@@ -568,7 +903,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
           )}
         </aside>
       )}
-      {!finished && (
+      {!activeTool && !finished && (
         <>
           <div className="row">
             <b>
@@ -576,7 +911,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
                 ? step === 5
                   ? title
                   : "채점 구간 " + range
-                : "성구 전체 입력"}
+                : "구간별 입력"}
             </b>
             <small>
               {live
@@ -607,20 +942,55 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
           )}
           {!score && (
             <>
-              <Answer
-                truth={target.text}
-                value={answer}
-                live={live}
-                whole={false}
-                guess={false}
-                set={set}
-                compose={compose}
-                composing={composing}
-              />
+              <div className="chunk-answers">
+                <div className="row">
+                  <strong role="status">
+                    {live ? "일치 " + matched : "입력 " + entered}/
+                    {fields.length}
+                  </strong>
+                  {fields.length > 1 && <small>Enter로 다음 구간 이동</small>}
+                </div>
+                {fields.map((field, j) => (
+                  <div
+                    className="chunk-entry"
+                    key={field.number}
+                    onFocus={() => selectVoice(j)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key !== "Enter" ||
+                        composing ||
+                        event.nativeEvent.isComposing ||
+                        event.nativeEvent.keyCode === 229
+                      )
+                        return;
+                      event.preventDefault();
+                      event.currentTarget.nextElementSibling
+                        ?.querySelector("textarea")
+                        ?.focus();
+                    }}
+                  >
+                    <b aria-hidden="true">{field.number}</b>
+                    <Answer
+                      chunk={field}
+                      truth={field.truth}
+                      value={field.value}
+                      live={live}
+                      whole={false}
+                      guess={false}
+                      set={(value) => edit(j, value)}
+                      compose={compose}
+                      composing={composing && voiceIndex === j}
+                    />
+                  </div>
+                ))}
+              </div>
               <div className="row">
-                <button aria-label="음성 입력" onClick={() => speak(set)}>
+                <button
+                  aria-label="음성 입력"
+                  onClick={() => speak((value) => edit(voiceIndex, value))}
+                >
                   <Mic size={17} />
-                  음성 입력
+                  {target.from + voiceIndex + 1}구간 음성 입력
                 </button>
                 <button
                   className="primary"
@@ -633,7 +1003,7 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
             </>
           )}
           {(step === 7 || (step === 0 && !live)) && hint && (
-            <button onClick={() => go(7)}>새 무단서 시험 시작</button>
+            <button onClick={() => go(7)}>입력 초기화</button>
           )}
           {(step === 0 || partial) && !open && (
             <button onClick={() => go(7)}>전체 암송 도전</button>
@@ -748,6 +1118,14 @@ export default function Coach({ id, text, state, save, next, advance }: Props) {
           </button>
           <div className="methods">
             <button onClick={() => go(2, weakest)}>취약 구간 다시 학습</button>
+            <button
+              onClick={() => {
+                go(0);
+                practiceTool("빈칸");
+              }}
+            >
+              빈칸 다시 풀기
+            </button>
             <button onClick={() => go(2)}>순방향 연결 재도전</button>
             <button onClick={() => go(2, n - 1, true)}>
               역방향 연결 재도전

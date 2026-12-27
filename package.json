@@ -3,6 +3,12 @@
   "version": "4.0.0",
   "scripts": {
     "dev": "vite",
+    "verify:scripture": "node scripts/verify-scripture.ts",
+    "verify:sources": "node scripts/audit-sources.ts",
+    "verify:chunking": "node scripts/verify-learning.ts",
+    "verify:focus-spans": "node scripts/verify-learning.ts",
+    "verify:cloze": "node scripts/verify-learning.ts",
+    "verify:learning-profiles": "node scripts/verify-learning.ts",
     "check": "tsc",
     "lint": "eslint src scripts tests",
     "test": "vitest run tests/unit tests/integration",

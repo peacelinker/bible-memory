@@ -295,7 +295,7 @@ export default function Practice({
           )}
         </div>
       )}
-      {m === 1 ? <Coach key={id} id={id} text={text} state={state} save={save} next={next} advance={()=>select(2)} /> : <>
+      {m === 1 ? <Coach book={book} key={id} id={id} text={text} state={state} save={save} next={next} advance={()=>select(2)} /> : <>
       {m === 4 && (
         <label>
           가리기 {Math.round(ratio * 100)}%
