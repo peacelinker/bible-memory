@@ -105,3 +105,47 @@ test("초성 우선, 누르는 동안만 힌트, 실시간 검사와 공백 없�
   await expect(page.getByText(/단서 사용 일치/)).toBeVisible();
   await expect(page.getByText(/띄어쓰기·문장부호 포함/)).toHaveCount(0);
 });
+for (const [mode, name] of [
+  ["2", "조사"],
+  ["3", "어미"],
+]) {
+  test(name + " 집중 빈칸, 힌트 전환과 성구 이동", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("암송").click();
+    await page.getByLabel("훈련 방식").selectOption(mode);
+    const verse = page.getByLabel("성구 선택");
+    await verse.selectOption("1:1");
+    const cue = page.locator(".verse").first();
+    await expect(cue).toContainText("□");
+    const masked = await cue.textContent();
+    expect(masked).not.toBe(verses[0].text);
+    await expect(button("이전 성구")).toBeDisabled();
+    await button("힌트").click();
+    await expect(cue).toHaveText(verses[0].text);
+    await expect(cue.locator("mark").first()).toBeVisible();
+    await button("다시 가리기").click();
+    await expect(cue).toHaveText(masked!);
+    await page.getByLabel("암송 답안").fill("X");
+    await button("힌트").click();
+    await button("다음 성구").click();
+    await expect(verse).toHaveValue("1:2");
+    await expect(page.getByLabel("암송 답안")).toHaveValue("");
+    await expect(cue).toContainText("□");
+    await button("이전 성구").click();
+    await expect(verse).toHaveValue("1:1");
+    await verse.selectOption("1:20");
+    await button("다음 성구").click();
+    await expect(verse).toHaveValue("2:1");
+    await button("이전 성구").click();
+    await expect(verse).toHaveValue("1:20");
+    await verse.selectOption("22:21");
+    await expect(button("다음 성구")).toBeDisabled();
+    await expect(page.getByLabel("훈련 방식")).toHaveValue(mode);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+  });
+}
