@@ -18,28 +18,24 @@ import {
   type Verse,
 } from "../engine";
 import { label, record, type State } from "../lib/state";
-const modes = [
-  "원문 읽기",
-  "청킹 (나누어 암송하기)",
-  "조사 집중",
-  "어미 집중",
-  "빈칸",
-  "초성",
-  "무단서",
-  "유사 성구",
-  "오답 집중",
-  "무작위 시험",
-  "장·절 맞히기",
-  "이어 말하기",
-  "순방향 연결",
-  "역방향 연결",
-  "장별 통암송",
-  "주간 모의고시",
-  "월간 모의고시",
-  "분기별 모의고시",
-  "전체 404절 시험",
-  "기억의 궁전",
-];
+const modes: Record<number, string> = {
+  0: "원문 읽기",
+  1: "청킹 (나누어 암송하기)",
+  2: "조사 집중",
+  3: "어미 집중",
+  4: "빈칸",
+  5: "초성",
+  6: "무단서",
+  8: "오답 집중",
+  9: "무작위 시험",
+  11: "이어 말하기",
+  14: "장별 통암송",
+  15: "주간 모의고사",
+  16: "월간 모의고사",
+  17: "분기별 모의고사",
+  18: "전체 404절 시험",
+  19: "기억의 궁전",
+};
 export type Run = { ids: string[]; mode: number };
 type Props = {
   run: Run;
@@ -57,14 +53,18 @@ export default function Practice({
   begin,
   scope,
 }: Props) {
-  const [index, move] = useState(0),
-    [answer, set] = useState(""),
+  const m = run.mode;
+  const quiz = m >= 15 && m <= 18;
+  const order = quiz || run.ids.length > 1 ? run.ids : IDS;
+  const drafts = useRef(new Map<string, string>());
+  const [index, move] = useState(() => order.indexOf(run.ids[0])),
+    [answer, set] = useState(() => m === 14 ? "\n".repeat(Number(run.ids[0].split(":")[1]) - 1) : ""),
     [revealed, reveal] = useState(false),
     [held, hold] = useState(false),
     [hint, show] = useState(false),
     [ratio, fade] = useState(0.35),
     [graded, finish] = useState(false),
-    [batch, add] = useState<{ id: string; g: Grade }[]>([]),
+    [batch, add] = useState<{ id: string; g: Grade; index: number }[]>([]),
     [live, check] = useState(run.mode === 5),
     [composing, compose] = useState(false);
   const peek = () => {
@@ -85,31 +85,26 @@ export default function Practice({
     };
   }, []);
   const started = useRef(Date.now()),
-    m = run.mode,
-    id = run.ids[index],
+    id = order[index],
     v = book.find((x) => x.id === id)!,
     text = v.text;
   const focus = m === 2 || m === 3;
-  const position = IDS.indexOf(id);
+  const submitted = quiz && batch.some((item) => item.index === index);
   const chapter = IDS.filter((k) => k.split(":")[0] === id.split(":")[0]);
   const whole = m === 14,
-    quiz = m >= 15 && m <= 18,
-    guess = m === 10,
     read = m === 0 || m === 19;
   const target = whole ? chapter.map((k) => book[IDS.indexOf(k)]) : [v];
-  const truth = guess
-    ? id
-    : whole
+  const truth = whole
       ? target.map((x) => x.text).join("\n")
       : text;
   const style = "oral";
-  const practice = !quiz && !whole && !guess && !read;
-  const aided = hint || (practice && live) || [1, 2, 3, 4, 5, 7, 8, 10, 11].includes(m);
+  const practice = !quiz && !whole && !read;
+  const aided = hint || (practice && live) || [1, 2, 3, 4, 5, 8, 11].includes(m);
   const issue = state.errors
     .filter((x) => x.verseId === id && !x.resolved)
     .sort((a, b) => b.count - a.count)[0];
   const neighbor = useMemo(() => {
-    if (m !== 7 && !(m === 8 && issue?.count >= 3)) return;
+    if (m !== 8 || !issue || issue.count < 3) return;
     const confused: Record<string, number> = {};
     for (const e of state.errors.filter((x) => x.verseId === id && x.actual))
       for (const b of book)
@@ -127,15 +122,17 @@ export default function Practice({
     started.current = Date.now();
   }, [id, m]);
   function select(mode: number, key = id) {
-    const all = IDS.filter((k) => k.split(":")[0] === key.split(":")[0]);
     let ids =
-      key === id && mode >= 1 && mode <= 6 && !quiz
+      key === id && mode >= 1 && mode <= 6 && !quiz && m !== 9 && run.ids.length > 1
         ? run.ids.slice(index)
         : [key];
-    if (mode === 9 || mode === 10)
-      ids = [IDS[Math.floor(Math.random() * IDS.length)]];
-    if (mode === 12) ids = all;
-    if (mode === 13) ids = all.reverse();
+    if (mode === 9) {
+      ids = [...IDS];
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+    }
     if (mode === 15 || mode === 16) {
       const cutoff = seoulDate(Date.now() - (mode === 15 ? 6 : 29) * 86400000);
       ids = [
@@ -154,13 +151,9 @@ export default function Practice({
   const combined =
     graded && whole ? gradeChapter(target, answer, style) : undefined;
   function submit() {
-    if (composing || graded) return;
+    if (composing || graded || submitted) return;
     const seconds = (Date.now() - started.current) / 1000;
-    const g = grade(
-      truth,
-      guess ? answer.replace(/\s/g, "") : answer,
-      guess ? "strict" : style,
-    );
+    const g = grade(truth, answer, style);
     if (whole) {
       const result = gradeChapter(target, answer, style);
       if (
@@ -185,34 +178,54 @@ export default function Practice({
             state,
           ),
         );
-    } else if (!guess)
+    } else
       save(record(state, id, modes[m], text, answer, style, aided, seconds));
     if (quiz) {
-      add([...batch, { id, g }]);
-      if (index + 1 < run.ids.length) {
-        next();
-        return;
+      const updated = [...batch, { id, g, index }].sort((a, b) => a.index - b.index);
+      add(updated);
+      const done = new Set(updated.map((item) => item.index));
+      for (let offset = 1; offset < order.length; offset++) {
+        const pending = (index + offset) % order.length;
+        if (!done.has(pending)) {
+          navigate(pending);
+          return;
+        }
       }
     }
     finish(true);
   }
-  function next() {
-    set("");
-    show(false);
-    finish(false);
+  function navigate(to: number) {
+    if (composing || to === index || !order[to]) return;
+    const dest = order[to];
+    const sameChapter = whole && chapter.includes(dest);
+    if (quiz) drafts.current.set(id, answer);
+    if (whole) {
+      drafts.current.set(id.split(":")[0], answer);
+      const [ch, verse] = dest.split(":");
+      const previous = drafts.current.get(ch) ?? "";
+      const missing = Math.max(0, Number(verse) - previous.split("\n").length);
+      set(previous + "\n".repeat(missing));
+    } else {
+      set(quiz ? drafts.current.get(dest) ?? "" : "");
+    }
+    if (!sameChapter) {
+      finish(false);
+      show(false);
+      rate(0);
+      started.current = Date.now();
+    }
+    reveal(false);
     hold(false);
-    rate(0);
-    started.current = Date.now();
-    if (index + 1 < run.ids.length) move(index + 1);
-    else if (m === 9 || m === 10) select(m);
-    else if (m === 13) select(0, id);
-    else if (IDS.indexOf(id) < 403)
-      begin({ ids: [IDS[IDS.indexOf(id) + 1]], mode: m });
-    else select(0, "1:1");
+    move(to);
+  }
+  function chooseVerse(key: string) {
+    const to = order.indexOf(key);
+    if (to >= 0) navigate(to);
+    else select(m, key);
   }
   const p = state.progress[id];
   const cue = () => {
-    if (guess || m === 0 || m === 19 || held) return text;
+    if (m === 0 || m === 19 || held) return text;
     if (focus) {
       return focusParts(text, m).map((part, j) =>
         part.blank ? (
@@ -224,14 +237,6 @@ export default function Practice({
     }
     if (m === 4) return cloze(text, ratio);
     if (m === 5) return initials(text);
-    if (m === 7)
-      return Array.from(text).map((c, i) =>
-        neighbor?.diffs.some((d) => d.expectedIndex === i) ? (
-          <mark key={i}>{c}</mark>
-        ) : (
-          c
-        ),
-      );
     if (m === 8 && issue) {
       const n = issue.expectedIndex;
       return issue.count >= 4
@@ -250,22 +255,18 @@ export default function Practice({
     <section className="card stack">
       <div className="row">
         <h2>
-          {guess && !graded
-            ? "장·절 맞히기"
-            : whole
-              ? id.split(":")[0] + "장 통암송"
-              : "요한계시록 " + label(id)}
+          {whole ? id.split(":")[0] + "장 통암송 · " + id.split(":")[1] + "절" : "요한계시록 " + label(id)}
         </h2>
         <small>
-          {index + 1} / {run.ids.length} {!guess && " · Lv." + (p?.level || 0)}
+          {index + 1} / {order.length} {!quiz && " · Lv." + (p?.level || 0)}
         </small>
       </div>
-      {!(quiz && index > 0) && (
+      {!(quiz && (index > 0 || batch.length > 0)) && (
         <div className="fields">
           <label>
             훈련 방식
             <select value={m} onChange={(e) => select(+e.target.value)}>
-              {[5, ...modes.map((_, i) => i).filter((i) => i !== 5)].map(
+              {[5, ...Object.keys(modes).map(Number).filter((i) => i !== 5)].map(
                 (i) => (
                   <option key={i} value={i}>
                     {modes[i]}
@@ -274,10 +275,10 @@ export default function Practice({
               )}
             </select>
           </label>
-          {!guess && !quiz && (
+          {!quiz && (
             <label>
               성구 선택
-              <select value={id} onChange={(e) => select(m, e.target.value)}>
+              <select value={id} onChange={(e) => chooseVerse(e.target.value)}>
                 {IDS.map((x) => (
                   <option key={x} value={x}>
                     {label(x)}
@@ -288,7 +289,13 @@ export default function Practice({
           )}
         </div>
       )}
-      {m === 1 ? <Coach key={id} id={id} text={text} state={state} save={save} next={next} advance={()=>select(2)} /> : <>
+      {!(quiz && graded) && (
+        <div className="row verse-nav">
+          <button disabled={composing || index === 0} onClick={() => navigate(index - 1)}>이전 절</button>
+          <button disabled={composing || index === order.length - 1} onClick={() => navigate(index + 1)}>다음 절</button>
+        </div>
+      )}
+      {m === 1 ? <Coach key={id} id={id} text={text} state={state} save={save} next={index + 1 < order.length ? () => navigate(index + 1) : undefined} advance={()=>select(2)} /> : <>
       {m === 4 && (
         <label>
           가리기 {Math.round(ratio * 100)}%
@@ -315,16 +322,6 @@ export default function Practice({
               shown(issue.expected)
             : "교정한 뒤 무단서로 전체를 다시 암송하세요."}
         </p>
-      )}
-      {focus && (
-        <div className="row focus-nav">
-          <button disabled={position === 0} onClick={() => select(m, IDS[position - 1])}>
-            이전 성구
-          </button>
-          <button disabled={position === IDS.length - 1} onClick={() => select(m, IDS[position + 1])}>
-            다음 성구
-          </button>
-        </div>
       )}
       {focus && !graded && (
         <div className="row">
@@ -393,11 +390,14 @@ export default function Practice({
           >
             읽기 완료 · 청킹으로
           </button>
-          <button onClick={next}>다음 절</button>
+
         </>
       ) : (
         <>
-          {!graded && (
+          {!graded && submitted && (
+            <div className="stack"><strong>제출 완료</strong><p>{answer}</p></div>
+          )}
+          {!graded && !submitted && (
             <>
               {practice && (
                 <div className="row">
@@ -471,7 +471,7 @@ export default function Practice({
                 value={answer}
                 live={practice && live}
                 whole={whole}
-                guess={guess}
+                line={whole ? chapter.indexOf(id) : undefined}
                 set={set}
                 composing={composing}
                 compose={compose}
@@ -516,7 +516,7 @@ export default function Practice({
                   {batch.length}
                 </h3>
                 {batch.map((a) => (
-                  <details key={a.id}>
+                  <details key={a.index}>
                     <summary>
                       {label(a.id)} {a.g.pass ? "✓" : "✗"}
                     </summary>
@@ -531,20 +531,12 @@ export default function Practice({
                 <Result
                   g={
                     combined ||
-                    grade(
-                      truth,
-                      guess ? answer.replace(/\s/g, "") : answer,
-                      guess ? "strict" : style,
-                    )
+                    grade(truth, answer, style)
                   }
                   hint={aided}
                 />
                 {confidence === 3 &&
-                  !grade(
-                    truth,
-                    guess ? answer.replace(/\s/g, "") : answer,
-                    guess ? "strict" : style,
-                  ).pass && (
+                  !grade(truth, answer, style).pass && (
                     <p>
                       확신한 표현에서 차이가 났습니다. 틀린 부분부터 소리 내어
                       읽어 보세요.
@@ -570,7 +562,7 @@ export default function Practice({
                     다음 단계 · {modes[m + 1]}
                   </button>
                 )}
-                {!whole && !focus && <button onClick={next}>다음 성구</button>}
+
               </>
             ))}
         </>

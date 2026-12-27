@@ -5,7 +5,7 @@ type Props = {
   value: string;
   live: boolean;
   whole: boolean;
-  guess: boolean;
+  line?: number;
   set: (v: string) => void;
   compose: (v: boolean) => void;
   composing: boolean;
@@ -16,13 +16,25 @@ export function Answer({
   value,
   live,
   whole,
-  guess,
+  line,
   set,
   compose,
   composing,
   chunk,
 }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const lastLine = useRef(line);
+  useLayoutEffect(() => {
+    if (line === undefined || line === lastLine.current) return;
+    lastLine.current = line;
+    const el = ref.current!;
+    const offset = el.value
+      .split("\n")
+      .slice(0, line)
+      .reduce((n, row) => n + row.length + 1, 0);
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(offset, offset);
+  }, [line]);
   const [focused, setFocused] = useState(false);
   const [top, scroll] = useState(0);
   const [width, resize] = useState<number>();
@@ -68,9 +80,7 @@ export function Answer({
           placeholder={
             chunk
               ? chunk.number + "구간 입력"
-              : guess
-                ? "장:절 형식으로 입력하세요"
-                : "기억나는 대로 전체를 입력하세요."
+              : "기억나는 대로 전체를 입력하세요."
           }
           onScroll={(e) => scroll(e.currentTarget.scrollTop)}
           onFocus={() => setFocused(true)}
