@@ -9,6 +9,7 @@ type Props = {
   set: (v: string) => void;
   compose: (v: boolean) => void;
   composing: boolean;
+  chunk?: { number: number; matched: boolean };
 };
 export function Answer({
   truth,
@@ -19,8 +20,10 @@ export function Answer({
   set,
   compose,
   composing,
+  chunk,
 }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const [focused, setFocused] = useState(false);
   const [top, scroll] = useState(0);
   const [width, resize] = useState<number>();
   useLayoutEffect(() => {
@@ -30,6 +33,7 @@ export function Answer({
     return () => observer.disconnect();
   }, []);
   const enabled = live && !composing && !!value;
+  const unfinished = chunk && !chunk.matched && !focused;
   const errors = useMemo(
     () => (enabled ? liveErrors(truth, value) : []),
     [enabled, truth, value],
@@ -41,26 +45,36 @@ export function Answer({
     errors.filter((e) => e.type === "delete").map((e) => e.actualIndex),
   );
   useLayoutEffect(() => {
+    if (chunk) {
+      const el = ref.current!;
+      el.style.height = "auto";
+      el.style.height = el.scrollHeight + 2 + "px";
+    }
     scroll(ref.current?.scrollTop || 0);
-  }, [value, enabled]);
+  }, [value, enabled, width, chunk?.number]);
   return (
     <div>
       <div className="answer-wrap">
         <textarea
           ref={ref}
           className={enabled ? "mirrored" : ""}
-          aria-label="암송 답안"
+          aria-label={chunk ? chunk.number + "구간 암송 답안" : "암송 답안"}
           autoComplete="off"
           spellCheck={false}
           value={value}
-          rows={whole ? 12 : 5}
+          rows={chunk ? 1 : whole ? 12 : 5}
+          enterKeyHint={chunk ? "next" : undefined}
           maxLength={whole ? 6500 : 650}
           placeholder={
-            guess
-              ? "장:절 형식으로 입력하세요"
-              : "기억나는 대로 전체를 입력하세요."
+            chunk
+              ? chunk.number + "구간 입력"
+              : guess
+                ? "장:절 형식으로 입력하세요"
+                : "기억나는 대로 전체를 입력하세요."
           }
           onScroll={(e) => scroll(e.currentTarget.scrollTop)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onCompositionStart={() => compose(true)}
           onCompositionEnd={(e) => {
             set(e.currentTarget.value);
@@ -69,11 +83,7 @@ export function Answer({
           onChange={(e) => set(e.target.value)}
         />
         {enabled && (
-          <div
-            aria-hidden="true"
-            className="ink"
-            style={{ width }}
-          >
+          <div aria-hidden="true" className="ink" style={{ width }}>
             <div style={{ transform: "translateY(-" + top + "px)" }}>
               {Array.from(value.normalize("NFC")).map((c, i) =>
                 wrong.has(i) || gaps.has(i) ? (
@@ -90,13 +100,24 @@ export function Answer({
         )}
       </div>
       {enabled && (
-        <small role="status" className={errors.length ? "bad" : ""}>
+        <small
+          role="status"
+          className={
+            errors.length || unfinished ? "bad" : chunk?.matched ? "ok" : ""
+          }
+        >
           {errors.length
             ? "입력한 부분에서 " +
               errors.length +
               "자 차이" +
               (gaps.size ? " · 세로선은 빠진 글자예요." : "")
-            : "입력한 부분이 일치합니다."}
+            : chunk
+              ? chunk.matched
+                ? "✓ 일치"
+                : unfinished
+                  ? "끝부분 미입력"
+                  : "입력 중"
+              : "입력한 부분이 일치합니다."}
         </small>
       )}
     </div>

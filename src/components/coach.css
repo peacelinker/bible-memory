@@ -64,7 +64,8 @@
   opacity: 1;
   cursor: default;
 }
-.coach .chunk b {
+.coach .chunk b,
+.coach .chunk-entry b {
   font-size: 14px;
   min-width: 29px;
   text-align: center;
@@ -76,6 +77,46 @@
 .coach .chunk span {
   white-space: pre-wrap;
   min-width: 0;
+}
+.coach .chunk-answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.coach .chunk-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0 8px 0 12px;
+}
+.coach .chunk-entry b {
+  margin-top: 11px;
+  line-height: 1.65;
+}
+.coach .chunk-entry:focus-within {
+  border-color: var(--deep);
+  box-shadow: 0 0 0 1px var(--deep);
+}
+.coach .chunk-entry:focus-within b {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.chunk-entry .answer-wrap textarea,
+.chunk-entry .answer-wrap .ink {
+  padding: 9px 7px;
+  line-height: 1.8;
+}
+.coach .chunk-entry .answer-wrap textarea {
+  border-color: transparent;
+  outline: none;
+  resize: none;
+}
+.chunk-entry small {
+  display: block;
+  padding: 0 8px 8px;
 }
 .coach .chunk.current {
   background: var(--light);
