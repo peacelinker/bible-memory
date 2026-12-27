@@ -30,7 +30,7 @@ jobs:
         if: vars.APPROVED_SCRIPTURE_SHA256 != ''
         run: |
           node scripts/verify-scripture.ts
-          pnpm exec playwright test verified.spec.ts coach.spec.ts
+          pnpm exec playwright test verified.spec.ts coach.spec.ts guide.spec.ts
           VITE_SUPABASE_URL=http://127.0.0.1:5173 VITE_SUPABASE_PUBLISHABLE_KEY=mock pnpm exec playwright test coach-sync.spec.ts
   integration:
     runs-on: ubuntu-latest

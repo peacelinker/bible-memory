@@ -1,5 +1,7 @@
+import type { PracticeChoice } from "./guideContent";
+import ChunkGuide from "./ChunkGuide";
 import { useState, useMemo, useRef, useLayoutEffect } from "react";
-import { Lightbulb, Mic, ChevronRight, RotateCcw } from "lucide-react";
+import { Lightbulb, Mic, RotateCcw } from "lucide-react";
 import { Answer } from "./Answer";
 import { HiddenVerse, VerseVisibility } from "./VerseVisibility";
 import { Result, speak } from "./PracticeTools";
@@ -174,6 +176,7 @@ function Session({
       (step === 2 && (l.hits > 0 || (l.auto && l.reads >= l.readGoal))),
   );
   const activeTool = tool && !hidden;
+  const stepRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -480,6 +483,29 @@ function Session({
     if (a === "취약") return go(2, weakest);
     practiceTool(a === "핵심 집중" ? "25%" : a);
   }
+
+  // Only an unmasked, empty practice screen can lend the guide a verse.
+  const canPreview =
+    step === 0 && live && !hidden && mask === 0 && !score && !answer;
+  const first =
+    open && canPreview ? book.find((v) => v.id === "1:1") : undefined;
+  const example = first && {
+    text: first.text,
+    parts: segments(first.text, first.id, profile(first.id)[level]),
+  };
+  function startFromGuide(choice?: PracticeChoice) {
+    if (choice === "single") go(2);
+    else if (choice === "reverse") go(2, n - 1, true);
+    else if (choice === "bridge") go(5);
+    else if (choice === "fade") go(6);
+    else if (choice === "weak") go(2, weak ? weakest : i);
+    else if (choice === "recall") go(7);
+    else go(1);
+    requestAnimationFrame(() => {
+      stepRef.current?.focus({ preventScroll: true });
+      stepRef.current?.scrollIntoView({ block: "start" });
+    });
+  }
   const methods = (
     <div className="methods">
       <button onClick={() => go(2)}>순방향 연결 암송</button>
@@ -507,7 +533,7 @@ function Session({
         )}
       </div>
       <div className="row">
-        <strong>
+        <strong className="guide-step-title" tabIndex={-1} ref={stepRef}>
           {step ? "STEP " + step + " · " : ""}
           {names[step]}
         </strong>
@@ -661,6 +687,16 @@ function Session({
             <strong>청킹 도우미</strong>
             <button onClick={() => panel(false)}>도우미 닫기</button>
           </div>
+          <ChunkGuide
+            key={step}
+            step={step}
+            readGoal={l.readGoal}
+            goal={l.goal}
+            example={example}
+            multiple={n > 1}
+            onStart={() => startFromGuide()}
+            onPractice={canPreview ? startFromGuide : undefined}
+          />
           {!final && !score && (
             <>
               {!hidden && mask === 0 && (
@@ -786,29 +822,7 @@ function Session({
             </>
           )}
           {step === 0 ? (
-            <>
-              <b>청킹이란?</b>
-              <p>
-                청킹은 긴 문장을 한 번에 외우는 대신 짧은 의미 단위로 나누어
-                기억한 다음, 각 단위를 연결하여 전체 문장을 암송하는 방법입니다.
-              </p>
-              <details>
-                <summary>어떻게 사용하나요?</summary>먼저 짧은 구간 하나를
-                정확하게 외워 보세요. 그다음 새로운 구간을 추가하고 앞서 외운
-                구간과 연결합니다. 마지막에는 성구 전체를 가린 상태에서 처음부터
-                끝까지 암송합니다.
-              </details>
-              <details>
-                <summary>왜 도움이 되나요?</summary>한 번에 기억해야 하는 분량을
-                줄이고, 긴 성구의 문장 구조와 순서를 기억하는 데 도움이 됩니다.
-                또한 구간별로 조사와 어미를 집중적으로 확인할 수 있습니다.
-              </details>
-              <button className="primary" onClick={() => go(1)}>
-                단계별 청킹 학습 시작
-                <ChevronRight size={17} />
-              </button>
-              {methods}
-            </>
+            methods
           ) : (
             <>
               <p>
