@@ -49,4 +49,6 @@ jobs:
         with:
           version: latest
       - name: Disposable local Supabase Auth, gateway, admin and RLS
+        env:
+          APPROVED_SCRIPTURE_SHA256: ${{ vars.APPROVED_SCRIPTURE_SHA256 }}
         run: bash scripts/test-local.sh
