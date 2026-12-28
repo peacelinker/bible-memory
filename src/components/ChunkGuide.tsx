@@ -9,6 +9,7 @@ import {
 import {
   difficulties,
   type PracticeChoice,
+  type StudyOptions,
   features,
   habits,
   reasons,
@@ -20,15 +21,13 @@ import type { Segment } from "../engine/segments";
 import "./chunk-guide.css";
 
 type Example = { text: string; parts: Segment[] };
-type Props = {
+type Props = StudyOptions & {
   step: number;
-  readGoal: number;
-  goal: number;
   example?: Example;
   onStart: () => void;
   onPractice?: (choice: PracticeChoice) => void;
-  multiple: boolean;
 };
+type PracticeProps = Pick<Props, "multiple" | "onPractice">;
 
 function Introduction({ example }: { example?: Example }) {
   return (
@@ -199,7 +198,49 @@ function Revelation() {
   );
 }
 
-function Tools() {
+function PracticeLink({
+  choice,
+  multiple,
+  onPractice,
+  label,
+}: PracticeProps & {
+  choice: PracticeChoice;
+  label: string;
+}) {
+  if (
+    !multiple &&
+    (choice === "forward" || choice === "reverse" || choice === "bridge")
+  )
+    return (
+      <p>
+        지금은 한 구간이에요. 두 구간 이상인 성구에서 연결 연습을 할 수 있어요.
+      </p>
+    );
+  if (!onPractice || choice === "endings") return null;
+  return (
+    <button
+      type="button"
+      className="guide-practice"
+      onClick={() => onPractice(choice)}
+    >
+      {label}
+      <ArrowRight aria-hidden="true" />
+    </button>
+  );
+}
+
+const practiceLabels = {
+  read: "전체 읽기 시작하기",
+  single: "한 구간 연습하기",
+  forward: "순방향으로 연습하기",
+  reverse: "역방향으로 연습하기",
+  bridge: "연결부 연습하기",
+  fade: "가리며 연습하기",
+  weak: "취약 구간 연습하기",
+  recall: "전체 시험 시작하기",
+};
+
+function Tools({ multiple, onPractice }: PracticeProps) {
   return (
     <>
       <h5>네 구간을 연결하는 두 가지 방법</h5>
@@ -216,66 +257,100 @@ function Tools() {
         구간을 거꾸로 읽지 않아요.
       </p>
       <h5>내가 막히는 상황을 눌러 보세요</h5>
+      <p>
+        {onPractice
+          ? "설명을 읽고 지금 선택한 성구로 바로 연습할 수 있어요."
+          : "진행 중인 학습은 그대로 유지됩니다. 여기서는 방법만 살펴보세요."}
+      </p>
       <div className="guide-folds">
-        {features.map(({ difficulty, principle, feature, action }, i) => (
-          <details key={feature}>
-            <summary>{difficulty}</summary>
-            <p>{principle}</p>
-            <div>
-              <b>
-                {i + 1}. {feature}
-              </b>
-              <p>{action}</p>
-            </div>
-          </details>
-        ))}
+        {features.map(
+          ({ difficulty, principle, feature, action, practice }, i) => (
+            <details key={feature} className="guide-feature">
+              <summary>
+                <span>{i + 1}</span>
+                {difficulty}
+              </summary>
+              <p>{principle}</p>
+              <div>
+                <b>연습 방법 · {feature}</b>
+                <p>{action}</p>
+                <PracticeLink
+                  choice={practice}
+                  label={practiceLabels[practice]}
+                  multiple={multiple}
+                  onPractice={onPractice}
+                />
+              </div>
+            </details>
+          ),
+        )}
       </div>
     </>
   );
 }
 
-function Steps({
-  step,
-  readGoal,
-  goal,
-}: Pick<Props, "step" | "readGoal" | "goal">) {
+function Steps({ step, ...options }: StudyOptions & Pick<Props, "step">) {
+  const { multiple, reverse } = options;
   return (
     <>
-      <p>
-        처음에는 ‘단계별 청킹 학습 시작’을 누르세요. 전체를 읽고 두 구간을 각각
-        익힌 뒤, 새 구간 연습과 누적 연결을 번갈아 합니다.
-      </p>
-      <p className="guide-callout">
-        <b>기본 순서</b>　1 → 2 ↔ 3 → 5 → 6 → 7 → 8<br />
-        4단계는 3단계 대신 고를 수 있어요. 한 구간뿐이면 2단계에서 바로 6단계로
-        이어집니다.
-      </p>
+      <div className="guide-callout guide-route">
+        <b>
+          {!multiple
+            ? "한 구간으로 된 성구"
+            : reverse
+              ? "선택한 연습 · 역방향"
+              : "기본 순서 · 순방향"}
+        </b>
+        <strong>
+          {!multiple
+            ? "1 → 2 → 6 → 7 → 8"
+            : reverse
+              ? "2 ↔ 4 → 5 → 6 → 7 → 8"
+              : "1 → 2 ↔ 3 → 5 → 6 → 7 → 8"}
+        </strong>
+        <p>
+          {!multiple
+            ? "한 구간이면 연결할 곳이 없으므로 3~5단계를 건너뛰어요. 한 구간을 익힌 뒤 단서를 줄여 보세요."
+            : reverse
+              ? "마지막 구간부터 익혀요. 그 앞 구간을 따로 연습한 뒤, 거기서부터 끝까지 원래 순서로 이어 말하세요."
+              : "전체를 읽고 첫 두 구간을 하나씩 익히세요. 그다음에는 새 구간을 따로 외우는 2단계와 처음부터 이어 말하는 3단계를 번갈아 진행해요."}
+        </p>
+      </div>
+      {multiple && !reverse && (
+        <p>
+          뒷부분이 약하다면 ‘역방향 연결 암송’을 선택하세요. 진행 중에는 ‘학습
+          방식 바꾸기’에서 고를 수 있어요. 마지막 구간의 2단계부터 새로 시작해
+          2단계와 4단계를 번갈아 진행합니다.
+        </p>
+      )}
       <div className="guide-folds">
-        {studySteps(readGoal, goal).map(
-          ({ title, what, why, how, next }, i) => (
-            <details key={title} className="guide-step" open={step === i + 1}>
-              <summary>
-                <span>
-                  STEP {i + 1}
-                  {i === 3 ? " · 선택" : ""}
-                  {step === i + 1 ? " · 현재" : ""}
-                </span>
-                {title}
-              </summary>
-              <p>
-                <strong>{what}</strong>
-              </p>
-              <dl>
-                <dt>이유</dt>
-                <dd>{why}</dd>
-                <dt>연습 방법</dt>
-                <dd>{how}</dd>
-                <dt>다음으로</dt>
-                <dd>{next}</dd>
-              </dl>
-            </details>
-          ),
-        )}
+        {studySteps(options).map(({ title, what, why, how, next }, i) => (
+          <details key={title} className="guide-step" open={step === i + 1}>
+            <summary>
+              <span>
+                STEP {i + 1}
+                {!multiple && i >= 2 && i <= 4
+                  ? " · 건너뜀"
+                  : i === 3
+                    ? " · 선택"
+                    : ""}
+                {step === i + 1 ? " · 현재" : ""}
+              </span>
+              {title}
+            </summary>
+            <p>
+              <strong>{what}</strong>
+            </p>
+            <dl>
+              <dt>이유</dt>
+              <dd>{why}</dd>
+              <dt>연습 방법</dt>
+              <dd>{how}</dd>
+              <dt>다음으로</dt>
+              <dd>{next}</dd>
+            </dl>
+          </details>
+        ))}
       </div>
       <p>
         ‘암송 성공’은 스스로 확인한 결과예요. 부분 채점에서 맞혔거나 실시간
@@ -285,10 +360,7 @@ function Steps({
   );
 }
 
-function Match({
-  multiple,
-  onPractice,
-}: Pick<Props, "multiple" | "onPractice">) {
+function Match({ multiple, onPractice }: PracticeProps) {
   return (
     <>
       <p>
@@ -296,33 +368,23 @@ function Match({
         추천 방법만 보여 드립니다.
       </p>
       <div className="guide-folds">
-        {difficulties.map(([choice, problem, method, tip]) => {
-          const single =
-            !multiple && (choice === "reverse" || choice === "bridge");
-          return (
-            <details className="guide-match" key={problem}>
-              <summary>{problem}</summary>
-              <b>{method}</b>
-              <p>{tip}</p>
-              {single ? (
-                <p>
-                  지금은 한 구간이에요. 두 구간 이상인 성구를 선택하면 연결
-                  연습을 할 수 있어요.
-                </p>
-              ) : (
-                onPractice &&
-                choice !== "endings" && (
-                  <button type="button" onClick={() => onPractice(choice)}>
-                    {choice === "recall"
-                      ? "전체 암송 도전하기"
-                      : "이 방법으로 연습하기"}
-                    <ArrowRight aria-hidden="true" />
-                  </button>
-                )
-              )}
-            </details>
-          );
-        })}
+        {difficulties.map(([choice, problem, method, tip]) => (
+          <details className="guide-match" key={problem}>
+            <summary>{problem}</summary>
+            <b>{method}</b>
+            <p>{tip}</p>
+            <PracticeLink
+              choice={choice}
+              onPractice={onPractice}
+              multiple={multiple}
+              label={
+                choice === "recall"
+                  ? "전체 암송 도전하기"
+                  : "이 방법으로 연습하기"
+              }
+            />
+          </details>
+        ))}
       </div>
     </>
   );
@@ -348,7 +410,7 @@ export default function ChunkGuide(props: Props) {
       case 2:
         return <Revelation />;
       case 3:
-        return <Tools />;
+        return <Tools {...props} />;
       case 4:
         return <Steps {...props} />;
       case 5:

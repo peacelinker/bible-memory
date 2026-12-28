@@ -235,3 +235,78 @@ test("난이도마다 예시가 실제 연습 화면의 1장 1절 경계와 일�
     await click(page, "연습으로 돌아가기");
   }
 });
+
+test("기능 설명에서 역방향 연습을 시작하고 훈련 설정에 맞는 안내를 본다", async ({
+  page,
+}) => {
+  await open(page, 319);
+  await click(page, "청킹 학습 가이드");
+  await topic(page, 3).click();
+  const features = page.locator(".guide-folds details");
+  await expect(features).toHaveCount(10);
+  for (let i = 0; i < 10; i++) {
+    const feature = features.nth(i);
+    await feature.locator("summary").click();
+    await expect(feature.getByRole("button")).toHaveCount(1);
+    await expect(feature).toContainText("연습 방법");
+    if (i !== 4) await feature.locator("summary").click();
+  }
+  await features.nth(4).getByRole("button").click();
+  await expect(page.locator(".coach")).toContainText(
+    "구간 " + parts.length + "/" + parts.length,
+  );
+  await page.locator("summary").filter({ hasText: "반복 설정" }).click();
+  await page.getByLabel("읽기 횟수").selectOption({ label: "4" });
+  await page.getByLabel("암송 횟수").selectOption({ label: "3" });
+  await page.getByLabel("읽기 완료 후 자동 가리기").uncheck();
+  await click(page, "청킹 학습 가이드");
+  await topic(page, 4).click();
+  const step = page.locator(".guide-step[open]");
+  await expect(step).toContainText("다시 암송");
+  await expect(step).toContainText("4회");
+  await expect(step).toContainText("연속 3회");
+  await expect(step).toContainText("성구 전체 가리기");
+  await expect(page.locator(".guide-route")).toContainText("2 ↔ 4");
+  await click(page, "연습으로 돌아가기");
+  await expect(page.locator(".coach")).toContainText("소리 내어 읽기 0/4회");
+  await expect(page.getByLabel("읽기 완료 후 자동 가리기")).not.toBeChecked();
+});
+
+test("한 구간의 경로와 기능 설명에서 연결 훈련을 건너뛴다", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByLabel("성구 선택").selectOption("13:9");
+  await click(page, "청킹 도우미");
+  await click(page, "청킹 학습 가이드");
+  await topic(page, 4).click();
+  await expect(page.locator(".guide-route")).toContainText("1 → 2 → 6 → 7 → 8");
+  await topic(page, 3).click();
+  for (const i of [3, 4, 5]) {
+    const item = page.locator(".guide-folds details").nth(i);
+    await item.locator("summary").click();
+    await expect(item.getByRole("button")).toHaveCount(0);
+    await expect(item).toContainText("지금은 한 구간이에요");
+  }
+});
+
+test("테스트 중 기능과 재시도 설명을 읽어도 연습 전환과 정답 노출이 없다", async ({
+  page,
+}) => {
+  await open(page);
+  await click(page, "전체 암송 도전");
+  const input = page.getByLabel("암송 답안").first();
+  await input.fill("연습");
+  await click(page, "청킹 학습 가이드");
+  await topic(page, 3).click();
+  const section = page.locator(".guide-body:visible");
+  for (const summary of await section.locator("summary").all())
+    await summary.click();
+  await expect(section.getByRole("button")).toHaveCount(0);
+  expect(await section.ariaSnapshot()).not.toContain(parts[0].trim());
+  await topic(page, 4).click();
+  await expect(page.locator(".guide-step[open]")).toContainText("입력 초기화");
+  await click(page, "연습으로 돌아가기");
+  await expect(input).toHaveValue("연습");
+  await expect(page.locator(".coach")).toContainText("단서 없이 테스트");
+});

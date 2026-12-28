@@ -298,6 +298,40 @@
   background: var(--guide-accent);
   border: 2px solid var(--gold);
 }
+
+.guide-route strong {
+  display: block;
+  color: var(--deep);
+  font-variant-numeric: tabular-nums;
+  margin-block: 4px 10px;
+  text-wrap: balance;
+}
+.guide-feature > summary span {
+  min-width: 1.7em;
+  text-align: center;
+  border-radius: 7px;
+  background: var(--soft);
+}
+.guide-feature[open] > summary span {
+  background: var(--guide-accent);
+  color: #292524;
+}
+.guide-feature > div > b {
+  color: var(--deep);
+}
+.guide-feature .guide-practice {
+  margin-top: 12px;
+}
+.chunk-guide .guide-practice {
+  background: var(--light);
+  border: 1px solid var(--guide-accent);
+  color: var(--ink);
+  padding-inline: 8px;
+}
+.chunk-guide .guide-practice:hover {
+  background: var(--guide-accent);
+  color: #292524;
+}
 .guide-end {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
