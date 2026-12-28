@@ -390,7 +390,7 @@ export default function Coach({
     parts: segments(first.text, first.id),
   };
   function startFromGuide(choice?: PracticeChoice) {
-    if (choice === "single") go(2);
+    if (choice === "single" || choice === "forward") go(2);
     else if (choice === "reverse") go(2, n - 1, true);
     else if (choice === "bridge") go(5);
     else if (choice === "fade") go(6);
@@ -535,6 +535,8 @@ export default function Coach({
             step={step}
             readGoal={l.readGoal}
             goal={l.goal}
+            auto={l.auto}
+            reverse={reverse}
             example={example}
             multiple={n > 1}
             onStart={() => startFromGuide()}
