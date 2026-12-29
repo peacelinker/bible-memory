@@ -33,7 +33,7 @@ test("404절 원문 표시 및 힌트 없는 암송·오답·IME 입력", async 
   await page.getByRole("button", { name: "오답", exact: true }).click();
   await expect(page.getByText(/아직 교정할 오답/)).toBeVisible();
 });
-test("훈련 방식은 초성부터 13개만 표시하고 힌트 없이 암송한 결과를 구분한다", async ({
+test("훈련 방식은 초성부터 12개만 표시하고 힌트 없이 암송한 결과를 구분한다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 319, height: 820 });
@@ -54,9 +54,14 @@ test("훈련 방식은 초성부터 13개만 표시하고 힌트 없이 암송�
     "월간 모의고사",
     "분기별 모의고사",
     "전체 404절 시험",
-    "기억의 궁전",
   ]);
   await expect(menu).toHaveValue("5");
+  await expect(menu.locator('option[value="19"]')).toHaveCount(0);
+  await menu.selectOption({ label: "원문 읽기" });
+  await expect(page.getByLabel("장소와 묵상 메모")).toHaveCount(0);
+  await btn("읽기 완료 · 청킹으로").click();
+  await expect(menu).toHaveValue("1");
+  await expect(btn("청킹 도우미")).toBeVisible();
   await menu.selectOption({ label: "힌트 없이 암송" });
   await expect(menu).toHaveValue("6");
   await expect(page.locator(".verse")).toHaveCount(0);

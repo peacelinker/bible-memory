@@ -38,10 +38,9 @@ const modes = [
   "월간 모의고사",
   "분기별 모의고사",
   "전체 404절 시험",
-  "기억의 궁전",
 ];
 // 메뉴에서 항목을 빼도 기존 훈련 번호는 유지한다. 통암송 시험은 성경 탭에서만 시작한다.
-const menuIds = [5, 0, 1, 2, 3, 4, 6, 8, 15, 16, 17, 18, 19];
+const menuIds = [5, 0, 1, 2, 3, 4, 6, 8, 15, 16, 17, 18];
 export type Run = { ids: string[]; mode: number };
 type Props = {
   run: Run;
@@ -95,7 +94,7 @@ export default function Practice({
   const whole = m === 14,
     quiz = m >= 15 && m <= 18,
     guess = m === 10,
-    read = m === 0 || m === 19;
+    read = m === 0;
   const target = whole ? chapter.map((k) => book[IDS.indexOf(k)]) : [v];
   const truth = guess
     ? id
@@ -212,7 +211,7 @@ export default function Practice({
   }
   const p = state.progress[id];
   const cue = () => {
-    if (guess || m === 0 || m === 19 || held) return text;
+    if (guess || read || held) return text;
     if (m === 2 || m === 3) {
       const xs = m === 2 ? cues(text).particles : cues(text).endings;
       return (
@@ -347,22 +346,6 @@ export default function Practice({
       )}
       {read ? (
         <>
-          {m === 19 && (
-            <label>
-              장소와 묵상 메모
-              <textarea
-                placeholder="기억을 연결할 장소와 장면을 적어 보세요."
-                value={state.notes[id] || ""}
-                maxLength={3000}
-                onChange={(e) =>
-                  save({
-                    ...state,
-                    notes: { ...state.notes, [id]: e.target.value },
-                  })
-                }
-              />
-            </label>
-          )}
           <button
             className="primary"
             onClick={() => {
