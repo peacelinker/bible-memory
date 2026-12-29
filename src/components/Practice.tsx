@@ -295,7 +295,7 @@ export default function Practice({
           <button disabled={composing || index === order.length - 1} onClick={() => navigate(index + 1)}>다음 절</button>
         </div>
       )}
-      {m === 1 ? <Coach key={id} id={id} text={text} state={state} save={save} next={index + 1 < order.length ? () => navigate(index + 1) : undefined} advance={()=>select(2)} /> : <>
+      {m === 1 ? <Coach book={book} key={id} id={id} text={text} state={state} save={save} next={index + 1 < order.length ? () => navigate(index + 1) : undefined} advance={()=>select(2)} /> : <>
       {m === 4 && (
         <label>
           가리기 {Math.round(ratio * 100)}%

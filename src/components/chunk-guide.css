@@ -1,0 +1,373 @@
+.coach .guide-step-title {
+  scroll-margin-block-start: 80px;
+}
+.chunk-guide {
+  --guide-size: clamp(16px, var(--size, 19px), 24px);
+  --guide-accent: #facc15;
+  min-width: 0;
+  color: var(--ink);
+  line-height: 1.65;
+  container-type: inline-size;
+}
+.chunk-guide button,
+.chunk-guide summary {
+  min-height: 48px;
+  font-size: 1rem;
+  line-height: 1.5;
+  scroll-margin-block: 90px;
+  text-wrap: pretty;
+}
+.chunk-guide .guide-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 4px 0 14px;
+}
+.guide-hero > div {
+  flex: 1 1 340px;
+}
+.chunk-guide .guide-hero h3 {
+  font-size: clamp(21px, 4.5cqw, 27px);
+  text-wrap: balance;
+  line-height: 1.42;
+  margin-bottom: 7px;
+}
+.coach .chunk-guide .guide-hero p {
+  font-size: clamp(16px, var(--guide-size), 18px);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.guide-hero button {
+  flex: 1 0 auto;
+}
+.chunk-guide .primary {
+  background: var(--guide-accent);
+  color: #292524;
+  padding-inline: 10px;
+}
+.chunk-guide .primary:hover {
+  background: #eab308;
+}
+.guide-toggle,
+.guide-topics h4 button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+}
+.guide-toggle svg:first-child {
+  color: var(--deep);
+}
+.guide-toggle[aria-expanded="true"] svg:last-child,
+.guide-topics button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.guide-topics {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.guide-topics section {
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+.guide-topics h4 button {
+  font-weight: 700;
+  font-size: clamp(16px, var(--guide-size), 20px);
+  border: none;
+  background: none;
+  letter-spacing: -0.04em;
+}
+.guide-topics h4 button:hover {
+  background: var(--soft);
+}
+.guide-topics h4 button[aria-expanded="true"] {
+  background: var(--light);
+  border-radius: 12px 12px 0 0;
+}
+.guide-topics h4 button span,
+.guide-example li b {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 750;
+  background: var(--soft);
+  color: var(--deep);
+}
+.guide-topics [aria-expanded="true"] span {
+  background: var(--guide-accent);
+  color: #292524;
+}
+.guide-body {
+  padding: 18px;
+  max-width: 68ch;
+  margin-inline: auto;
+  font-size: var(--guide-size);
+}
+.guide-body[hidden] {
+  display: none;
+}
+.guide-body > :not(:first-child) {
+  margin-top: 14px;
+}
+.coach .chunk-guide .guide-body p,
+.coach .chunk-guide .guide-body dd,
+.coach .chunk-guide .guide-body li {
+  font-size: var(--guide-size);
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+.chunk-guide h5,
+.guide-body figcaption {
+  font-weight: 750;
+  line-height: 1.5;
+  color: var(--deep);
+}
+.guide-body h5:not(:first-child) {
+  margin-top: 24px;
+}
+.guide-body h5 + p,
+.guide-list p,
+.guide-folds b + p {
+  margin-top: 5px;
+}
+.guide-callout,
+.guide-phone,
+.guide-folds details > div {
+  background: var(--soft);
+  padding: 14px;
+  border-radius: 10px;
+}
+.guide-phone {
+  display: grid;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  font-size: 18px;
+}
+.guide-phone b {
+  display: inline-block;
+  background: var(--light);
+  line-height: 1.5;
+  padding: 4px 7px;
+  border-radius: 6px;
+  letter-spacing: 0;
+}
+.guide-example {
+  border-block: 1px solid var(--border);
+  padding-block: 16px;
+}
+.guide-example figcaption {
+  margin-bottom: 8px;
+}
+.guide-example .guide-original {
+  margin-bottom: 20px;
+  white-space: pre-wrap;
+}
+.guide-example li,
+.guide-habits li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 10px 0;
+}
+.guide-example li b {
+  flex: none;
+}
+.guide-example li + li,
+.guide-habits li + li,
+.guide-list li + li {
+  border-top: 1px solid var(--border);
+}
+.guide-piece {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+.guide-list {
+  list-style: decimal;
+  padding-inline-start: 1.45em;
+}
+.guide-list li {
+  padding-block: 14px;
+}
+.guide-list li::marker {
+  color: var(--deep);
+  font-weight: bold;
+}
+.guide-habits svg {
+  align-self: start;
+  margin-top: 5px;
+  color: var(--deep);
+}
+.chunk-guide .guide-body summary {
+  font-size: var(--guide-size);
+  font-weight: 650;
+  line-height: 1.5;
+  padding: 13px 0;
+  color: var(--ink);
+}
+.guide-body summary::marker {
+  color: var(--deep);
+}
+.guide-body summary span,
+.guide-body dt {
+  font-weight: 700;
+  color: var(--deep);
+}
+.guide-body summary span {
+  display: inline-block;
+  margin-inline-end: 0.5em;
+  font-size: 0.88em;
+}
+.guide-body details {
+  border-top: 1px solid var(--border);
+}
+.guide-body details[open] {
+  padding-bottom: 14px;
+}
+.guide-body details[open] > summary {
+  color: var(--deep);
+}
+.guide-body details > :not(:first-child) {
+  margin-bottom: 10px;
+}
+.guide-body details button {
+  width: 100%;
+}
+.guide-body dd + dt {
+  margin-top: 10px;
+}
+.guide-sources a {
+  display: block;
+  min-height: 44px;
+  color: var(--deep);
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-diagrams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 14px;
+}
+.guide-sequence {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.guide-sequence figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.guide-sequence figcaption span {
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.guide-sequence [data-round] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.guide-sequence b {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 36px;
+}
+.guide-sequence b[data-new="true"] {
+  color: #292524;
+  background: var(--guide-accent);
+  border: 2px solid var(--gold);
+}
+
+.guide-route strong {
+  display: block;
+  color: var(--deep);
+  font-variant-numeric: tabular-nums;
+  margin-block: 4px 10px;
+  text-wrap: balance;
+}
+.guide-feature > summary span {
+  min-width: 1.7em;
+  text-align: center;
+  border-radius: 7px;
+  background: var(--soft);
+}
+.guide-feature[open] > summary span {
+  background: var(--guide-accent);
+  color: #292524;
+}
+.guide-feature > div > b {
+  color: var(--deep);
+}
+.guide-feature .guide-practice {
+  margin-top: 12px;
+}
+.chunk-guide .guide-practice {
+  background: var(--light);
+  border: 1px solid var(--guide-accent);
+  color: var(--ink);
+  padding-inline: 8px;
+}
+.chunk-guide .guide-practice:hover {
+  background: var(--guide-accent);
+  color: #292524;
+}
+.guide-end {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+@container (max-width:400px) {
+  .chunk-guide .guide-hero {
+    gap: 12px;
+  }
+  .guide-toggle,
+  .guide-topics h4 button {
+    padding: 12px 9px;
+    gap: 7px;
+  }
+  .guide-body {
+    padding: 12px;
+  }
+  .guide-body .guide-callout,
+  .guide-phone,
+  .guide-folds details > div,
+  .guide-sequence {
+    padding: 10px;
+  }
+  .guide-body .guide-phone {
+    font-size: 16px;
+  }
+  .guide-phone b {
+    padding-inline: 4px;
+  }
+  .guide-list {
+    padding-inline-start: 1.1em;
+  }
+  .guide-topics h4 button span,
+  .guide-example li b {
+    width: 22px;
+    height: 25px;
+  }
+}
