@@ -32,10 +32,9 @@ const modes: Record<number, string> = {
   16: "월간 모의고사",
   17: "분기별 모의고사",
   18: "전체 404절 시험",
-  19: "기억의 궁전",
 };
 // 메뉴에서 항목을 빼도 기존 훈련 번호는 유지한다. 통암송 시험은 성경 탭에서만 시작한다.
-const menuIds = [5, 0, 1, 2, 3, 4, 6, 8, 15, 16, 17, 18, 19];
+const menuIds = [5, 0, 1, 2, 3, 4, 6, 8, 15, 16, 17, 18];
 export type Run = { ids: string[]; mode: number };
 type Props = {
   run: Run;
@@ -93,7 +92,7 @@ export default function Practice({
   const chapter = IDS.filter((k) => k.split(":")[0] === id.split(":")[0]);
   const menuValue = menuIds.includes(m) ? m : "";
   const whole = m === 14,
-    read = m === 0 || m === 19;
+    read = m === 0;
   const target = whole ? chapter.map((k) => book[IDS.indexOf(k)]) : [v];
   const truth = whole
       ? target.map((x) => x.text).join("\n")
@@ -219,7 +218,7 @@ export default function Practice({
   }
   const p = state.progress[id];
   const cue = () => {
-    if (m === 0 || m === 19 || held) return text;
+    if (read || held) return text;
     if (focus) {
       return focusParts(text, m).map((part, j) =>
         part.blank ? (
@@ -352,40 +351,21 @@ export default function Practice({
         </div>
       )}
       {read ? (
-        <>
-          {m === 19 && (
-            <label>
-              장소와 묵상 메모
-              <textarea
-                placeholder="기억을 연결할 장소와 장면을 적어 보세요."
-                value={state.notes[id] || ""}
-                maxLength={3000}
-                onChange={(e) =>
-                  save({
-                    ...state,
-                    notes: { ...state.notes, [id]: e.target.value },
-                  })
-                }
-              />
-            </label>
-          )}
-          <button
-            className="primary"
-            onClick={() => {
-              save({
-                ...state,
-                progress: {
-                  ...state.progress,
-                  [id]: updateProgress(p, "read"),
-                },
-              });
-              select(1);
-            }}
-          >
-            읽기 완료 · 청킹으로
-          </button>
-
-        </>
+        <button
+          className="primary"
+          onClick={() => {
+            save({
+              ...state,
+              progress: {
+                ...state.progress,
+                [id]: updateProgress(p, "read"),
+              },
+            });
+            select(1);
+          }}
+        >
+          읽기 완료 · 청킹으로
+        </button>
       ) : (
         <>
           {!graded && submitted && (

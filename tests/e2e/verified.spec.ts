@@ -33,7 +33,7 @@ test("404절 원문 표시 및 힌트 없는 암송·오답·IME 입력", async 
   await page.getByRole("button", { name: "오답", exact: true }).click();
   await expect(page.getByText(/아직 교정할 오답/)).toBeVisible();
 });
-test("훈련 방식은 초성부터 13개만 표시하고 힌트 없이 암송한 결과를 구분한다", async ({
+test("훈련 방식은 초성부터 12개만 표시하고 힌트 없이 암송한 결과를 구분한다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 319, height: 820 });
@@ -54,9 +54,14 @@ test("훈련 방식은 초성부터 13개만 표시하고 힌트 없이 암송�
     "월간 모의고사",
     "분기별 모의고사",
     "전체 404절 시험",
-    "기억의 궁전",
   ]);
   await expect(menu).toHaveValue("5");
+  await expect(menu.locator('option[value="19"]')).toHaveCount(0);
+  await menu.selectOption({ label: "원문 읽기" });
+  await expect(page.getByLabel("장소와 묵상 메모")).toHaveCount(0);
+  await btn("읽기 완료 · 청킹으로").click();
+  await expect(menu).toHaveValue("1");
+  await expect(btn("청킹 도우미")).toBeVisible();
   await menu.selectOption({ label: "힌트 없이 암송" });
   await expect(menu).toHaveValue("6");
   await expect(page.locator(".verse")).toHaveCount(0);
@@ -105,13 +110,13 @@ test("훈련 목록과 절 이동, 별도 통암송 시험의 절 이동 및 답
   await btn("암송").click();
   const mode = page.getByLabel("훈련 방식"),
     verse = page.getByLabel("성구 선택");
-  await expect(mode.locator("option")).toHaveCount(13);
+  await expect(mode.locator("option")).toHaveCount(12);
   for (const title of ["주간", "월간", "분기별"])
     await expect(mode.locator("option")).toContainText([title + " 모의고사"]);
   expect(await mode.textContent()).not.toMatch(
     /유사 성구|장·절 맞히기|순방향 연결|역방향 연결|모의고시|무작위 시험|이어 말하기|장별 통암송|무단서/,
   );
-  for (const key of ["0", "1", "2", "3", "4", "5", "6", "8", "19", "14"]) {
+  for (const key of ["0", "1", "2", "3", "4", "5", "6", "8", "14"]) {
     if (key === "14") {
       await btn("성경").click();
       await btn("1장").click();
