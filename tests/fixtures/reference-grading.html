@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <title>장·절 채점 회귀 테스트</title>
+  <div id="root"></div>
+  <script type="module">
+    import { createElement } from "react";
+    import { createRoot } from "react-dom/client";
+    import Practice from "../../src/components/Practice.tsx";
+    import { loadBook } from "../../src/lib/book.ts";
+    import { empty } from "../../src/lib/state.ts";
+
+    // 메뉴에서 제외한 장·절 맞히기의 기존 채점 동작을 독립적으로 확인한다.
+    const book = await loadBook();
+    const view = createRoot(document.getElementById("root"));
+    if (book.length) {
+      view.render(createElement(Practice, {
+        run: { ids: [book[0].id], mode: 10 },
+        book, state: empty(), save() {}, begin() {}, scope: [],
+      }));
+    }
+  </script>
+</html>

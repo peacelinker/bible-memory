@@ -25,7 +25,7 @@ const modes = [
   "어미 집중",
   "빈칸",
   "초성",
-  "무단서",
+  "힌트 없이 암송",
   "유사 성구",
   "오답 집중",
   "무작위 시험",
@@ -34,12 +34,14 @@ const modes = [
   "순방향 연결",
   "역방향 연결",
   "장별 통암송",
-  "주간 모의고시",
-  "월간 모의고시",
-  "분기별 모의고시",
+  "주간 모의고사",
+  "월간 모의고사",
+  "분기별 모의고사",
   "전체 404절 시험",
   "기억의 궁전",
 ];
+// 메뉴에서 항목을 빼도 기존 훈련 번호는 유지한다. 통암송 시험은 성경 탭에서만 시작한다.
+const menuIds = [5, 0, 1, 2, 3, 4, 6, 8, 15, 16, 17, 18, 19];
 export type Run = { ids: string[]; mode: number };
 type Props = {
   run: Run;
@@ -89,6 +91,7 @@ export default function Practice({
     v = book.find((x) => x.id === id)!,
     text = v.text;
   const chapter = IDS.filter((k) => k.split(":")[0] === id.split(":")[0]);
+  const menuValue = menuIds.includes(m) ? m : "";
   const whole = m === 14,
     quiz = m >= 15 && m <= 18,
     guess = m === 10,
@@ -271,14 +274,15 @@ export default function Practice({
         <div className="fields">
           <label>
             훈련 방식
-            <select value={m} onChange={(e) => select(+e.target.value)}>
-              {[5, ...modes.map((_, i) => i).filter((i) => i !== 5)].map(
-                (i) => (
-                  <option key={i} value={i}>
-                    {modes[i]}
-                  </option>
-                ),
+            <select value={menuValue} onChange={(e) => select(+e.target.value)}>
+              {menuValue === "" && (
+                <option value="" disabled hidden>다른 훈련 선택</option>
               )}
+              {menuIds.map((i) => (
+                <option key={i} value={i}>
+                  {modes[i]}
+                </option>
+              ))}
             </select>
           </label>
           {!guess && !quiz && (
@@ -320,7 +324,7 @@ export default function Practice({
               shown(issue.actual) +
               " → " +
               shown(issue.expected)
-            : "교정한 뒤 무단서로 전체를 다시 암송하세요."}
+            : "틀린 곳을 고친 뒤 힌트 없이 성구 전체를 다시 암송해 보세요."}
         </p>
       )}
       {cue() && <div className="verse">{cue()}</div>}
@@ -544,7 +548,7 @@ export default function Practice({
                   className="primary"
                   onClick={() => select(whole ? 14 : 6)}
                 >
-                  무단서로 다시 암송
+                  힌트 없이 다시 암송
                 </button>
                 {m >= 1 && m < 6 && (
                   <button onClick={() => select(m + 1)}>

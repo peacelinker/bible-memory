@@ -4,7 +4,7 @@ test.skip(!process.env.APPROVED_SCRIPTURE_SHA256, "검토한 해시 필요");
 const verses = JSON.parse(
   readFileSync("data/verified/revelation.krv.json", "utf8"),
 );
-test("404절 원문 표시 및 무단서·오답·IME 입력", async ({ page }) => {
+test("404절 원문 표시 및 힌트 없는 암송·오답·IME 입력", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "성경", exact: true }).click();
   for (let ch = 1; ch <= 22; ch++) {
@@ -26,17 +26,63 @@ test("404절 원문 표시 및 무단서·오답·IME 입력", async ({ page }) 
   await input.dispatchEvent("compositionend");
   await page.getByText("채점하기").click();
   await expect(page.getByText(/✗ 불일치/)).toBeVisible();
-  await page.getByText("무단서로 다시 암송").click();
+  await page.getByText("힌트 없이 다시 암송").click();
   await input.fill(verses[0].text);
   await page.getByText("채점하기").click();
   await expect(page.getByText(/✓ 완전 일치/)).toBeVisible();
   await page.getByRole("button", { name: "오답", exact: true }).click();
   await expect(page.getByText(/아직 교정할 오답/)).toBeVisible();
 });
+test("훈련 방식은 초성부터 13개만 표시하고 힌트 없이 암송한 결과를 구분한다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 319, height: 820 });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("암송").click();
+  const menu = page.getByLabel("훈련 방식");
+  await expect(menu.locator("option")).toHaveText([
+    "초성",
+    "원문 읽기",
+    "청킹 (나누어 암송하기)",
+    "조사 집중",
+    "어미 집중",
+    "빈칸",
+    "힌트 없이 암송",
+    "오답 집중",
+    "주간 모의고사",
+    "월간 모의고사",
+    "분기별 모의고사",
+    "전체 404절 시험",
+    "기억의 궁전",
+  ]);
+  await expect(menu).toHaveValue("5");
+  await menu.selectOption({ label: "힌트 없이 암송" });
+  await expect(menu).toHaveValue("6");
+  await expect(page.locator(".verse")).toHaveCount(0);
+  await page.getByLabel("암송 답안").fill(verses[0].text);
+  await btn("채점하기").click();
+  await expect(page.getByText(/✓ 완전 일치/)).toBeVisible();
+  await expect(btn("힌트 없이 다시 암송")).toBeVisible();
+  await btn("통계").click();
+  const metric = page
+    .locator(".metrics > div")
+    .filter({ hasText: "힌트 없이 성공한 비율" });
+  await expect(metric).toContainText(/100(\.0+)?%/);
+  await expect(page.locator("main")).not.toContainText(/무단서|모의고시/);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(319);
+});
 test("장별 통암송과 계획 변경", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "암송", exact: true }).click();
-  await page.getByLabel("훈련 방식").selectOption("14");
+  await page.getByRole("button", { name: "성경", exact: true }).click();
+  await page.getByRole("button", { name: "1장", exact: true }).click();
+  await page.getByRole("button", { name: "통암송 시험", exact: true }).click();
+  await expect(page.getByLabel("훈련 방식")).toHaveValue("");
+  await expect(
+    page.getByLabel("훈련 방식").locator("option:checked"),
+  ).toHaveText("다른 훈련 선택");
   await page.getByLabel("암송 답안").fill(
     verses
       .slice(0, 20)
@@ -54,9 +100,10 @@ test("장별 통암송과 계획 변경", async ({ page }) => {
 test("장·절 구분자를 생략하면 다른 장절이 될 수 있어 오답 처리한다", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "암송", exact: true }).click();
-  await page.getByLabel("훈련 방식").selectOption("10");
+  await page.goto("/tests/fixtures/reference-grading.html");
+  await expect(
+    page.getByLabel("훈련 방식").locator('option[value="10"]'),
+  ).toHaveCount(0);
   const text = await page.locator(".verse").first().textContent();
   const verse = verses.find((x: { text: string }) => x.text === text);
   await page.getByLabel("암송 답안").fill(verse.id.replace(":", ""));
