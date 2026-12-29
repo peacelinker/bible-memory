@@ -149,7 +149,7 @@ test("가리기는 모든 단서보다 우선하고 공개 이력은 한 시도 
     p().map((part) => part.text.replace(/\s/g, "")),
   );
   await click("채점하기");
-  await expect(panel).toContainText("무단서 성공");
+  await expect(panel).toContainText("힌트 없이 성공");
   await expect(panel).toContainText("다음 복습");
 });
 test("실시간 부분 오류, 테스트 자동 가림, 오답 이후 취약 구간과 역방향", async ({

@@ -753,7 +753,7 @@ export default function Coach({
                 ? "✓ 부분 입력 일치"
                 : score.hint
                   ? "✓ 단서 사용 일치"
-                  : "✓ 전체 무단서 성공"}{" "}
+                  : "✓ 힌트 없이 전체 암송 성공"}{" "}
             · {score.g.accuracy.toFixed(2)}% · 오류 {score.g.distance}개
           </b>
           {partial && !!analysis?.uncertain && (
@@ -783,7 +783,11 @@ export default function Coach({
           {last && (
             <div>
               전체 정확도 {last.accuracy.toFixed(2)}% ·{" "}
-              {last.pass && !last.hint ? "무단서 성공" : "무단서 미달성"}
+              {!last.pass
+                ? "다시 연습해 보세요"
+                : last.hint
+                  ? "힌트를 받아 성공"
+                  : "힌트 없이 성공"}
             </div>
           )}
           {due !== undefined && (

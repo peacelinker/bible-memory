@@ -25,10 +25,8 @@ const modes: Record<number, string> = {
   3: "어미 집중",
   4: "빈칸",
   5: "초성",
-  6: "무단서",
+  6: "힌트 없이 암송",
   8: "오답 집중",
-  9: "무작위 시험",
-  11: "이어 말하기",
   14: "장별 통암송",
   15: "주간 모의고사",
   16: "월간 모의고사",
@@ -36,6 +34,8 @@ const modes: Record<number, string> = {
   18: "전체 404절 시험",
   19: "기억의 궁전",
 };
+// 메뉴에서 항목을 빼도 기존 훈련 번호는 유지한다. 통암송 시험은 성경 탭에서만 시작한다.
+const menuIds = [5, 0, 1, 2, 3, 4, 6, 8, 15, 16, 17, 18, 19];
 export type Run = { ids: string[]; mode: number };
 type Props = {
   run: Run;
@@ -91,6 +91,7 @@ export default function Practice({
   const focus = m === 2 || m === 3;
   const submitted = quiz && batch.some((item) => item.index === index);
   const chapter = IDS.filter((k) => k.split(":")[0] === id.split(":")[0]);
+  const menuValue = menuIds.includes(m) ? m : "";
   const whole = m === 14,
     read = m === 0 || m === 19;
   const target = whole ? chapter.map((k) => book[IDS.indexOf(k)]) : [v];
@@ -99,7 +100,7 @@ export default function Practice({
       : text;
   const style = "oral";
   const practice = !quiz && !whole && !read;
-  const aided = hint || (practice && live) || [1, 2, 3, 4, 5, 8, 11].includes(m);
+  const aided = hint || (practice && live) || [1, 2, 3, 4, 5, 8].includes(m);
   const issue = state.errors
     .filter((x) => x.verseId === id && !x.resolved)
     .sort((a, b) => b.count - a.count)[0];
@@ -123,16 +124,9 @@ export default function Practice({
   }, [id, m]);
   function select(mode: number, key = id) {
     let ids =
-      key === id && mode >= 1 && mode <= 6 && !quiz && m !== 9 && run.ids.length > 1
+      key === id && mode >= 1 && mode <= 6 && !quiz && run.ids.length > 1
         ? run.ids.slice(index)
         : [key];
-    if (mode === 9) {
-      ids = [...IDS];
-      for (let i = ids.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [ids[i], ids[j]] = [ids[j], ids[i]];
-      }
-    }
     if (mode === 15 || mode === 16) {
       const cutoff = seoulDate(Date.now() - (mode === 15 ? 6 : 29) * 86400000);
       ids = [
@@ -247,7 +241,6 @@ export default function Practice({
             ? text.slice(0, n) + "□" + text.slice(n + 1)
             : text;
     }
-    if (m === 11) return chunks(text)[0];
     return null;
   };
   const prompt = cue();
@@ -265,14 +258,15 @@ export default function Practice({
         <div className="fields">
           <label>
             훈련 방식
-            <select value={m} onChange={(e) => select(+e.target.value)}>
-              {[5, ...Object.keys(modes).map(Number).filter((i) => i !== 5)].map(
-                (i) => (
-                  <option key={i} value={i}>
-                    {modes[i]}
-                  </option>
-                ),
+            <select value={menuValue} onChange={(e) => select(+e.target.value)}>
+              {menuValue === "" && (
+                <option value="" disabled hidden>다른 훈련 선택</option>
               )}
+              {menuIds.map((i) => (
+                <option key={i} value={i}>
+                  {modes[i]}
+                </option>
+              ))}
             </select>
           </label>
           {!quiz && (
@@ -320,7 +314,7 @@ export default function Practice({
               shown(issue.actual) +
               " → " +
               shown(issue.expected)
-            : "교정한 뒤 무단서로 전체를 다시 암송하세요."}
+            : "틀린 곳을 고친 뒤 힌트 없이 성구 전체를 다시 암송해 보세요."}
         </p>
       )}
       {focus && !graded && (
@@ -555,7 +549,7 @@ export default function Practice({
                   className="primary"
                   onClick={() => select(whole ? 14 : 6)}
                 >
-                  무단서로 다시 암송
+                  힌트 없이 다시 암송
                 </button>
                 {m >= 1 && m < 6 && (
                   <button onClick={() => select(m + 1)}>
