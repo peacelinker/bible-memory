@@ -37,7 +37,7 @@ export default function Stats({ s }: { s: State }) {
       list.reduce((v, a) => v + a.accuracy / 100, 0),
       list.length,
     ),
-    "무단서 성공률": pct(solo.filter((a) => a.pass).length, solo.length),
+    "힌트 없이 성공한 비율": pct(solo.filter((a) => a.pass).length, solo.length),
     "장기기억 비율": pct(
       learned.filter((id) => s.progress[id].level >= 4).length,
       learned.length,

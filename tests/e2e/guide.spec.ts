@@ -167,7 +167,7 @@ test("전체 시험에서 가이드가 정답을 노출하거나 단서 사용 �
   await expect(input.first()).toHaveValue(parts[0]);
   for (let i = 1; i < parts.length; i++) await input.nth(i).fill(parts[i]);
   await click(page, "채점하기");
-  await expect(page.locator(".coach")).toContainText("전체 무단서 성공");
+  await expect(page.locator(".coach")).toContainText("힌트 없이 전체 암송 성공");
 });
 
 test("맞춤 추천으로 역방향 연습을 열면 마지막 구간에서 시작하고 단계 제목에 초점이 간다", async ({
