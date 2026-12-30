@@ -157,3 +157,98 @@ test("초성 우선, 누르는 동안만 힌트, 실시간 검사와 공백 없�
   await expect(page.getByText(/단서 사용 일치/)).toBeVisible();
   await expect(page.getByText(/띄어쓰기·문장부호 포함/)).toHaveCount(0);
 });
+
+test("오답 노트는 각 절의 원문에 틀린 글자와 빠뜨린 부분을 표시하고 해당 절을 다시 연습한다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 319, height: 844 });
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("암송");
+  await page.getByLabel("훈련 방식").selectOption("6");
+  const first: string = verses[0].text;
+  const second: string = verses[1].text;
+  const word = first.indexOf(" ") + 1;
+  const input = page.getByLabel("암송 답안");
+  // Record two attempts at the same position, then a different verse.
+  await input.fill(first.slice(0, word) + "X" + first.slice(word + 1));
+  await click("채점하기");
+  await click("힌트 없이 다시 암송");
+  await input.fill(first.slice(0, word) + "Y" + first.slice(word + 1, -2));
+  await click("채점하기");
+  await page.getByLabel("성구 선택").selectOption("1:2");
+  await input.fill(second + "Z");
+  await click("채점하기");
+  await click("오답");
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(2);
+  const one = cards.filter({
+    has: page.getByRole("heading", { name: "요한계시록 1장 1절", exact: true }),
+  });
+  const two = cards.filter({
+    has: page.getByRole("heading", { name: "요한계시록 1장 2절", exact: true }),
+  });
+  expect(await one.locator(".verse").textContent()).toBe(first);
+  expect((await one.locator(".verse mark").allTextContents()).join("")).toBe(
+    first[word] + first.slice(-2),
+  );
+  await expect(one.locator(".verse mark").first()).toHaveCSS(
+    "color",
+    "rgb(220, 38, 38)",
+  );
+  await expect(two.locator(".verse mark")).toHaveCount(0);
+  expect(await two.locator(".verse").textContent()).toBe(second);
+  await expect(
+    two.locator(".verse").getByRole("img", { name: /추가/ }),
+  ).toBeVisible();
+  await one.locator("summary").click();
+  await expect(one).toContainText("X");
+  await expect(one).toContainText("Y");
+  await expect(one).toContainText("누락");
+  await two.locator("summary").click();
+  await expect(two).toContainText("Z");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(319);
+  await one.getByRole("button", { name: /다시 암송/ }).click();
+  await expect(page.getByLabel("성구 선택")).toHaveValue("1:1");
+  await expect(page.getByLabel("훈련 방식")).toHaveValue("8");
+  await page.getByLabel("훈련 방식").selectOption("6");
+  await input.fill(first);
+  await click("채점하기");
+  await click("오답");
+  await expect(cards).toHaveCount(1);
+  await expect(two).toBeVisible();
+});
+
+test("한 번에 빠뜨린 여러 어절은 원문 띄어쓰기를 살려 한 구절로 보여 준다", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const text: string = verses[0].text;
+  await click("암송");
+  await page.getByLabel("암송 답안").fill(text.slice(0, 53) + text.slice(65));
+  await click("채점하기");
+  await click("오답");
+  const card = page.getByRole("article");
+  await expect(card.locator("ul")).toBeHidden();
+  await card.locator("summary").click();
+  await expect(card.locator("li")).toHaveCount(1);
+  expect(await card.locator("li b").textContent()).toBe(text.slice(53, 65));
+  await click("설정");
+  await page.getByLabel("다크 모드").check();
+  await page.getByRole("slider").press("End");
+  await page.setViewportSize({ width: 319, height: 840 });
+  await click("오답");
+  await expect(card.locator(".verse")).toHaveCSS("font-size", "30px");
+  await expect(card.locator("mark").first()).toHaveCSS(
+    "color",
+    "rgb(255, 153, 153)",
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(319);
+});
