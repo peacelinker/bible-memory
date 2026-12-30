@@ -24,14 +24,14 @@ import {
   PenLine,
   ShieldCheck,
   LockKeyhole,
-  CheckCircle2,
 } from "lucide-react";
 import { approved, loadBook, report, manifest } from "./lib/book";
 import { api, hasSession, logout } from "./lib/api";
 import { start, queue, clearLocal } from "./lib/sync";
-import { empty, label, courses, pct, type State, download } from "./lib/state";
+import { empty, courses, pct, type State, download } from "./lib/state";
 import { schedule, seoulDate, COUNTS, IDS, quarters } from "./engine";
 import { Account, type User } from "./components/Account";
+import ErrorNotebook from "./components/ErrorNotebook";
 import Landscape from "./components/Landscape";
 import Planner from "./components/Plan";
 import Settings from "./components/Settings";
@@ -497,24 +497,15 @@ function App() {
     ) : (
       locked
     ),
-    <section className="card stack">
-      <h2>오답 노트</h2>
-      {!errors.length && (
-        <p>
-          <CheckCircle2 /> 아직 교정할 오답이 없습니다.
-        </p>
-      )}
-      {errors
-        .sort((a, b) => b.count - a.count)
-        .map((e, i) => (
-          <button key={i} onClick={() => launch([e.verseId], 8)}>
-            {label(e.verseId)} · {e.expectedIndex + 1}번째　
-            <del className="bad">{e.actual || "∅"}</del> →{" "}
-            <b className="ok">{e.expected || "∅"}</b> {e.count}회 ·{" "}
-            {seoulDate(e.at)}
-          </button>
-        ))}
-    </section>,
+    errors.length && !book.length ? (
+      locked
+    ) : (
+      <ErrorNotebook
+        book={book}
+        errors={errors}
+        retry={(id) => launch([id], 8)}
+      />
+    ),
     <>
       <Stats s={s} />
       {summary}
