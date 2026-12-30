@@ -31,13 +31,13 @@ import { start, queue, clearLocal } from "./lib/sync";
 import { empty, courses, pct, type State, download } from "./lib/state";
 import { schedule, seoulDate, COUNTS, IDS, quarters } from "./engine";
 import { Account, type User } from "./components/Account";
-import ErrorNotebook from "./components/ErrorNotebook";
 import Landscape from "./components/Landscape";
 import Planner from "./components/Plan";
 import Settings from "./components/Settings";
 import Practice, { type Run } from "./components/Practice";
 import "./style.css";
 const Admin = lazy(() => import("./pages/admin/Admin")),
+  Review = lazy(() => import("./components/Review")),
   Stats = lazy(() => import("./components/Stats"));
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false } },
@@ -500,7 +500,10 @@ function App() {
     errors.length && !book.length ? (
       locked
     ) : (
-      <ErrorNotebook
+      <Review
+        key={user?.id ?? "guest"}
+        state={s}
+        save={save}
         book={book}
         errors={errors}
         retry={(id) => launch([id], 8)}

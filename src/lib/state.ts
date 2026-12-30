@@ -1,3 +1,8 @@
+import { withTrial, type Assistance } from "../engine/trial";
+import {
+  analysisSchema,
+  linkedAnalysis,
+} from "../../supabase/functions/gateway/validation";
 import { lessons } from "../../supabase/functions/gateway/coach";
 import { z } from "zod";
 import {
@@ -48,56 +53,59 @@ export const planSchema = z
       IDS.indexOf(p.from || "1:1") <= IDS.indexOf(p.to || "22:21") &&
       (!p.milestones || p.milestones.every((v, i, a) => !i || v > a[i - 1])),
   );
-const schema = z.strictObject({
-  plan: planSchema,
-  progress: z.record(
-    id,
-    z.strictObject({
-      level: n.max(6),
-      streak: n,
-      errors: n,
-      interval: z.int().min(-1).max(7),
-      due: n,
-      last: n,
-      anchor: n,
-      lastSuccess: n,
-    }),
-  ),
-  attempts: z
-    .array(
+const schema = z
+  .strictObject({
+    plan: planSchema,
+    progress: z.record(
+      id,
       z.strictObject({
-        id: z.uuid(),
-        verseId: id,
-        mode: z.string().max(40),
-        accuracy: z.number().min(0).max(100),
-        distance: n,
-        pass: z.boolean(),
-        hint: z.boolean(),
-        at: n,
-        seconds: n.max(3600),
-        review: z.boolean(),
+        level: n.max(6),
+        streak: n,
+        errors: n,
+        interval: z.int().min(-1).max(7),
+        due: n,
+        last: n,
+        anchor: n,
+        lastSuccess: n,
       }),
-    )
-    .refine((a) => new Set(a.map((x) => x.id)).size === a.length),
-  errors: z.array(
-    z.strictObject({
-      verseId: id,
-      type: z.enum(["insert", "delete", "replace"]),
-      expected: z.string().max(4),
-      actual: z.string().max(4),
-      expectedIndex: n,
-      count: n.min(1),
-      at: n,
-      resolved: z.boolean(),
+    ),
+    attempts: z
+      .array(
+        z.strictObject({
+          id: z.uuid(),
+          verseId: id,
+          mode: z.string().max(40),
+          accuracy: z.number().min(0).max(100),
+          distance: n,
+          pass: z.boolean(),
+          hint: z.boolean(),
+          at: n,
+          seconds: n.max(3600),
+          review: z.boolean(),
+        }),
+      )
+      .refine((a) => new Set(a.map((x) => x.id)).size === a.length),
+    errors: z.array(
+      z.strictObject({
+        verseId: id,
+        type: z.enum(["insert", "delete", "replace"]),
+        expected: z.string().max(4),
+        actual: z.string().max(4),
+        expectedIndex: n,
+        count: n.min(1),
+        at: n,
+        resolved: z.boolean(),
+      }),
+    ),
+    notes: z.record(id, z.string().max(3000)),
+    settings: z.strictObject({
+      coach: lessons.optional(),
+      analysis: analysisSchema.optional(),
+      dark: z.boolean(),
+      size: n.min(15).max(30),
     }),
-  ),
-  notes: z.record(id, z.string().max(3000)),
-  settings: z.strictObject({
-    coach: lessons.optional(),
-    dark: z.boolean(),
-    size: n.min(15).max(30),
-  }),
-});
+  })
+  .refine(linkedAnalysis);
 export type State = Omit<z.infer<typeof schema>, "progress" | "plan"> & {
   progress: Record<string, Progress>;
   plan: Plan;
@@ -120,6 +128,9 @@ export function record(
   style: Mode,
   hint: boolean,
   seconds: number,
+  meta: Assistance & { source: "test" | "guided" } = {
+    source: hint ? "guided" : "test",
+  },
 ) {
   const { accuracy, distance, pass, errors } = grade(truth, answer, style);
   const at = Date.now(),
@@ -167,6 +178,14 @@ export function record(
   };
   return {
     ...s,
+    settings: withTrial(
+      s,
+      { ...meta, verseId, mode, at, id: attempt.id, from: 0, hint },
+      truth,
+      answer,
+      errors,
+      style,
+    ),
     attempts: [...s.attempts, attempt],
     errors: all,
     progress: {
@@ -177,6 +196,42 @@ export function record(
         at,
       ),
     },
+  };
+}
+export function recordPart(
+  s: State,
+  verseId: string,
+  text: string,
+  from: number,
+  to: number,
+  answer: string,
+  options: Assistance & { source: "chunk" | "drill" | "self"; hint: boolean },
+): State {
+  if (from < 0 || to <= from || to > text.length) return s;
+  const part = text.slice(from, to);
+  const mode =
+    options.source === "self"
+      ? "자기평가"
+      : options.source === "drill"
+        ? "약점 부분"
+        : "청킹 부분";
+  return {
+    ...s,
+    settings: withTrial(
+      s,
+      {
+        ...options,
+        id: crypto.randomUUID(),
+        verseId,
+        mode,
+        at: Date.now(),
+        from,
+      },
+      part,
+      answer,
+      options.source === "self" ? [] : grade(part, answer, "oral").errors,
+      "oral",
+    ),
   };
 }
 export const csv = (row: unknown[]) =>
@@ -197,7 +252,7 @@ export function download(name: string, content: unknown) {
       [
         isCsv
           ? "\ufeff" + content.map(csv).join("\r\n")
-          : JSON.stringify(content, null, 2),
+          : JSON.stringify(content),
       ],
       { type: isCsv ? "text/csv;charset=utf-8" : "application/json" },
     ),

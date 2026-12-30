@@ -56,7 +56,32 @@ const state = {
   notes: { "1:1": "private" },
   errors: [],
   attempts: [],
-  settings: { size: 18, dark: false, coach: { [lessonKey("1:1")]: fresh(3) } },
+  settings: {
+    size: 18,
+    dark: false,
+    analysis: {
+      prior: [],
+      events: [
+        {
+          id: randomUUID(),
+          at: Date.now(),
+          verseId: "1:1",
+          mode: "private-drill",
+          source: "drill",
+          voice: false,
+          hint: true,
+          live: false,
+          from: 0,
+          to: 2,
+          changes: [[0, "d", ""]],
+          uncertain: [],
+          body: "a".repeat(64),
+          version: 1,
+        },
+      ],
+    },
+    coach: { [lessonKey("1:1")]: fresh(3) },
+  },
 };
 await call("signup", { ...auth, password: password.slice(1) }, "", 400);
 await call("signup", { ...auth, username: "SDM_04a" }, "", 409);

@@ -385,3 +385,190 @@ test("한 번에 빠뜨린 여러 어절은 원문 띄어쓰기를 살려 한 �
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(319);
 });
+
+test("보고서에서 조사 오답을 연습하고 전체 암송 후 선택한 상세 내역으로 돌아온다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 319, height: 844 });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const fits = async () =>
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(319);
+  const text: string = verses[0].text;
+  await btn("설정").click();
+  await page.getByLabel("다크 모드").check();
+  await page.getByRole("slider").press("End");
+  await btn("암송").click();
+  await page.getByLabel("훈련 방식").selectOption("6");
+  await page.getByLabel("성구 선택").selectOption("1:1");
+  await page
+    .getByLabel("암송 답안")
+    .fill(text.slice(0, 7) + "X" + text.slice(8));
+  await btn("채점하기").click();
+  await btn("오답").click();
+  await expect(page.getByText("절별 오답", { exact: true })).toBeVisible();
+  await expect(page.locator("article .verse mark")).toHaveText(text[7]);
+  await page.getByText("분석 보고서", { exact: true }).click();
+  const days = page.getByLabel("분석 기간");
+  const chapter = page.getByLabel("장 선택");
+  await expect(days).toHaveValue("30");
+  await expect(page.getByLabel("학습 방식")).toHaveValue("test");
+  await days.selectOption("7");
+  await chapter.selectOption("1");
+  await expect(page.getByText("제출 1회", { exact: true })).toBeVisible();
+  const bar = page.locator(".er-bar").filter({ hasText: "조사" });
+  await expect(bar).toContainText(/1 \/ \d+ · 오답 1일/);
+  await bar.click();
+  const row = page.getByRole("region", { name: "상세 내역" });
+  const disclosure = row.getByRole("button", { name: /1장 1절 · 조사/ });
+  await disclosure.click();
+  const verse = row.locator(".verse");
+  await expect(verse).toHaveText(text);
+  await expect(verse).toHaveCSS("font-size", "30px");
+  await expect(verse.locator("mark")).toHaveText(text[7]);
+  await expect(verse.locator("mark")).toHaveCSS("color", "rgb(255, 153, 153)");
+  await expect(row.locator(".er-pair")).toContainText("X");
+  await fits();
+  await row.getByRole("button", { name: "바로 연습" }).click();
+  await expect(page.locator(".error-report")).toHaveCount(0);
+  const drill = page.getByRole("region", { name: "약점 집중 훈련" });
+  await expect(drill.locator(".verse mark")).toHaveText("□");
+  await expect(btn("부분 채점")).toBeDisabled();
+  await fits();
+  const partial = page.getByLabel("부분 암송 답안");
+  await partial.fill("X");
+  await partial.dispatchEvent("compositionstart");
+  await expect(btn("부분 채점")).toBeDisabled();
+  await partial.dispatchEvent("compositionend");
+  await btn("부분 채점").click();
+  await expect(btn("전체 암송 시작")).toHaveCount(0);
+  await btn("다시 입력").click();
+  await btn("정답 보기").click();
+  await expect(drill.locator(".verse mark")).toHaveText(text[7]);
+  await btn("정답 가리기").click();
+  await partial.fill(text[7]);
+  await btn("부분 채점").click();
+  await expect(drill).toContainText("부분 암송 성공");
+  await btn("전체 암송 시작").click();
+  await expect(page.locator(".error-report, .verse, .er-text")).toHaveCount(0);
+  await expect(btn("정답 보기")).toHaveCount(0);
+  const prefix = text.slice(0, 12);
+  expect(await page.locator("main").textContent()).not.toContain(prefix);
+  expect(await page.locator("main").ariaSnapshot()).not.toContain(prefix);
+  await fits();
+  await page.getByLabel("암송 답안", { exact: true }).fill(text);
+  await btn("전체 채점").click();
+  await expect(drill).toContainText("완전 일치");
+  await expect(drill).toContainText("다음 복습");
+  await btn("보고서로 돌아가기").click();
+  await expect(days).toHaveValue("7");
+  await expect(chapter).toHaveValue("1");
+  await expect(bar).toHaveAttribute("aria-pressed", "true");
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("제출 2회", { exact: true })).toBeVisible();
+  await expect(row.locator(".er-history")).toContainText("힌트 없음");
+  await fits();
+});
+
+test("보고서는 힌트를 다시 숨겨도 해당 제출을 연습에서만 집계한다", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const text: string = verses[0].text;
+  await btn("암송").click();
+  await page.getByLabel("훈련 방식").selectOption("6");
+  await btn("힌트").hover();
+  await page.mouse.down();
+  await expect(page.locator(".verse")).toHaveText(text);
+  await page.mouse.up();
+  await expect(page.locator(".verse")).toHaveCount(0);
+  await page
+    .getByLabel("암송 답안")
+    .fill(text.slice(0, 7) + "X" + text.slice(8));
+  await btn("채점하기").click();
+  await btn("오답").click();
+  await page.getByText("분석 보고서", { exact: true }).click();
+  await expect(page.getByText("제출 0회", { exact: true })).toBeVisible();
+  await expect(page.locator(".er-bar")).toHaveCount(0);
+  await page.getByLabel("학습 방식").selectOption("practice");
+  await expect(page.getByText("제출 1회", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /1장 1절 · 조사/ }).click();
+  await expect(page.locator(".er-history")).toContainText("힌트 사용");
+  await page.getByLabel("장 선택").selectOption("2");
+  await expect(page.getByText("제출 0회", { exact: true })).toBeVisible();
+  await expect(page.locator(".er-history")).toHaveCount(0);
+});
+
+test("이전 오답과 새 제출을 백업에서 복원해도 중복 집계하지 않는다", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const text = verses[0].text;
+  const prior = {
+    plan: { type: "regular" },
+    progress: {},
+    notes: { "1:1": "private-note" },
+    attempts: [],
+    settings: { dark: false, size: 19 },
+    errors: [
+      {
+        verseId: "1:1",
+        at: Date.now() - 86400000,
+        expectedIndex: 7,
+        expected: text[7],
+        actual: "X",
+        type: "replace",
+        count: 11,
+        resolved: false,
+      },
+    ],
+  };
+  const restore = async (buffer: Buffer) => {
+    const dialog = page.waitForEvent("dialog").then(async (d) => {
+      expect(d.message()).toMatch(/백업/);
+      await d.accept();
+    });
+    await page
+      .locator("input[type=file]")
+      .setInputFiles({ name: "qa.json", mimeType: "application/json", buffer });
+    await dialog;
+  };
+  await click("설정");
+  await restore(Buffer.from(JSON.stringify(prior)));
+  await click("암송");
+  await page.getByLabel("훈련 방식").selectOption("6");
+  await page
+    .getByLabel("암송 답안")
+    .fill(text.slice(0, 7) + "X" + text.slice(8));
+  await click("채점하기");
+  await click("설정");
+  const pending = page.waitForEvent("download");
+  await click("전체 JSON");
+  const backup = readFileSync(await (await pending).path());
+  const data = JSON.parse(backup.toString());
+  expect(data.notes).toEqual(prior.notes);
+  expect(data.errors[0].count).toBe(12);
+  expect(data.settings.analysis.events).toHaveLength(1);
+  await restore(backup);
+  await restore(backup);
+  await click("오답");
+  await click("분석 보고서");
+  await expect(page.getByText("제출 1회", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "이전 누적 기록" }) })
+      .last(),
+  ).toContainText("11회");
+  const csv = page.waitForEvent("download");
+  await click("요약 CSV");
+  const summary = readFileSync(await (await csv).path(), "utf8");
+  expect(summary).toContain("조사");
+  expect(summary).not.toMatch(/private-note|X/);
+  expect(summary).not.toContain(text);
+});

@@ -1,0 +1,352 @@
+.review-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  background: var(--white);
+  padding: 4px;
+  gap: 4px;
+  border-radius: 16px;
+}
+.review-toggle button {
+  border: 0;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 8px 4px;
+}
+.review-toggle button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: #292524;
+  font-weight: 750;
+}
+.error-report .er-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  scroll-margin-top: 14px;
+}
+.er-section > h3 {
+  font-size: 19px;
+}
+.er-section h3 svg,
+.er-caption svg {
+  color: var(--deep);
+}
+.er-section details p,
+.er-section > p {
+  line-height: 1.7;
+}
+.er-section details p + p {
+  margin-top: 10px;
+}
+.er-filters,
+.er-totals {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.er-filters {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2px;
+}
+.er-filters label {
+  color: var(--muted);
+  font-size: 14px;
+}
+.er-filters select {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.er-totals {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.er-totals div {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.er-totals dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.er-totals dd {
+  font-size: 26px;
+  line-height: 1.35;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin-top: 5px;
+}
+.er-totals dd span {
+  font-weight: 600;
+  font-size: 15px;
+  padding-left: 4px;
+}
+.er-line,
+.er-caption,
+.er-ops,
+.er-actions,
+.er-pair,
+.er-confusion,
+.er-practice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.er-line,
+.er-practice,
+.er-confusion {
+  justify-content: space-between;
+}
+.er-caption {
+  flex-wrap: nowrap;
+}
+.er-caption svg,
+.er-pair svg,
+.er-actions svg {
+  width: 17px;
+  height: 17px;
+}
+.er-empty {
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.er-empty p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.er-section details > summary {
+  min-height: 44px;
+}
+.er-section .er-practice {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  gap: 12px 20px;
+}
+.er-practice > div {
+  flex: 1 1 310px;
+  min-width: 0;
+}
+.er-index {
+  display: inline-grid;
+  place-items: center;
+  margin-right: 9px;
+  background: var(--light);
+  color: var(--deep);
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.er-section .er-text,
+.er-detail .verse {
+  font-weight: 400;
+  font-size: var(--size, 19px);
+  line-height: 1.85;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+.er-practice .er-text {
+  margin: 7px 0 4px;
+}
+.error-report mark {
+  background: color-mix(in srgb, var(--bad) 4%, transparent);
+  color: var(--bad);
+  margin: 0;
+  border: 0;
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 0.22em;
+}
+.er-plus::before {
+  content: "+";
+  display: inline-grid;
+  place-content: center;
+  height: 1.35em;
+  width: 1.35em;
+  font-size: 0.8em;
+  font-weight: 800;
+  background: var(--bad);
+  color: var(--white);
+  border-radius: 50%;
+  vertical-align: 0.08em;
+}
+.error-report .er-bar,
+.error-report .er-disclosure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+  width: 100%;
+  gap: 6px;
+}
+.er-bar:disabled {
+  background: var(--white);
+  opacity: 1;
+  cursor: default;
+}
+.er-track {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  height: 10px;
+  overflow: hidden;
+  background: var(--border);
+}
+.er-track > span {
+  height: 100%;
+  display: block;
+  background: var(--yellow);
+  border-radius: inherit;
+}
+.er-bar strong {
+  font-variant-numeric: tabular-nums;
+}
+.er-bar small {
+  font-weight: 500;
+}
+.er-bar small.er-weak {
+  font-weight: 700;
+  color: var(--deep);
+}
+.er-ops span {
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: var(--soft);
+}
+.er-confusion {
+  text-align: left;
+  justify-content: space-between;
+}
+.er-pair {
+  min-width: 0;
+  color: var(--ink);
+}
+.er-pair svg {
+  color: var(--muted);
+}
+.er-pair > span {
+  color: var(--bad);
+}
+.er-disclosure {
+  position: relative;
+  padding-right: 36px;
+}
+.er-disclosure > svg {
+  color: var(--muted);
+  position: absolute;
+  right: 10px;
+  top: calc(50% - 10px);
+}
+.er-disclosure[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.er-disclosure[aria-expanded="true"] {
+  background: var(--soft);
+  border-color: var(--hover);
+}
+.er-meta {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.er-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 6px;
+}
+.er-history .er-line {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.er-actions {
+  justify-content: flex-end;
+}
+.er-print {
+  display: none;
+}
+@media (max-width: 620px) {
+  .er-totals,
+  .er-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .er-filters label:last-child {
+    grid-column: 1 / -1;
+  }
+  .er-filters select {
+    padding: 8px 6px;
+  }
+  .er-totals div {
+    padding: 12px;
+  }
+  .er-totals dd {
+    font-size: 23px;
+  }
+  .error-report .er-section {
+    gap: 12px;
+  }
+  .er-practice button {
+    width: 100%;
+  }
+  .er-actions button {
+    flex: 1 1 auto;
+  }
+  .error-report .er-disclosure {
+    padding: 12px 34px 12px 10px;
+  }
+  .error-report .er-bar {
+    padding: 11px;
+  }
+}
+@media print {
+  html:has(.error-report) {
+    --bg: white;
+    --white: white;
+    --ink: #292524;
+    --muted: #57534e;
+    --soft: #fffbeb;
+    --light: #fef3c7;
+    --border: #d6d3d1;
+    --deep: #854d0e;
+    --bad: #b91c1c;
+    --ok: #166534;
+    color-scheme: light;
+  }
+  .review-toggle,
+  body:has(.error-report) header,
+  body:has(.error-report) footer,
+  body:has(.error-report) main > :not(.error-report):not(:has(.error-report)),
+  .error-report
+    :is(.er-filters, .er-actions, .er-private, details, .primary, svg) {
+    display: none !important;
+  }
+  body:has(.error-report) main.shell {
+    width: 100%;
+    padding: 0;
+  }
+  .er-print {
+    display: block;
+    font-weight: bold;
+  }
+  .error-report .er-section,
+  .error-report.stack {
+    display: block;
+  }
+  .error-report .card {
+    border: 0;
+    box-shadow: none;
+    padding: 8px 0;
+  }
+  .er-section > * {
+    margin-bottom: 8px;
+    break-inside: avoid;
+  }
+  .er-section .er-track {
+    print-color-adjust: exact;
+  }
+}

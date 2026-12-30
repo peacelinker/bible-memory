@@ -2,6 +2,8 @@ import { chromium, expect, type Page } from "@playwright/test";
 import { createServer } from "vite";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { empty, recordPart } from "../../src/lib/state";
 
 export async function checkBrowsers(
   url: URL,
@@ -39,11 +41,39 @@ export async function checkBrowsers(
     await first.context().setOffline(true);
     await first.getByText("다크 모드").click();
     await expect(first.getByRole("status")).toContainText("오프라인");
+    const saved = recordPart(empty(), "1:1", "가나", 0, 2, "가X", {
+      source: "drill",
+      hint: true,
+    });
+    saved.settings.dark = true;
+    const dialog = first.waitForEvent("dialog").then(async (d) => {
+      assert.equal(d.type(), "confirm");
+      await d.accept();
+    });
+    await first
+      .locator("input[type=file]")
+      .setInputFiles({
+        name: "offline.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(saved)),
+      });
+    await dialog;
+    await expect(first.getByRole("status")).toContainText("오프라인");
     await first.context().setOffline(false);
     await expect(first.getByRole("status")).toHaveText("동기화 완료");
     await login(second, name.toUpperCase(), pw);
     await expect(second.locator("html")).toHaveClass(/dark/);
     await expect(second.getByText("관리자 권한이 필요합니다.")).toBeVisible();
+    await second.getByRole("button", { name: "설정", exact: true }).click();
+    const downloaded = second.waitForEvent("download");
+    await second
+      .getByRole("button", { name: "전체 JSON", exact: true })
+      .click();
+    const backup = JSON.parse(
+      await readFile(await (await downloaded).path(), "utf8"),
+    );
+    assert.deepEqual(backup.settings.analysis, saved.settings.analysis);
+    assert.equal(backup.attempts.length, 0);
     await second.getByRole("button", { name: "계정", exact: true }).click();
     await second.getByText("로그아웃").click();
     await expect(second.getByRole("heading", { name: "로그인" })).toBeVisible();
