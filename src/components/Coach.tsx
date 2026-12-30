@@ -5,7 +5,7 @@ import { Lightbulb, Mic, RotateCcw } from "lucide-react";
 import { Answer } from "./Answer";
 import { HiddenVerse, VerseVisibility } from "./VerseVisibility";
 import { Result, speak } from "./PracticeTools";
-import { record, type State } from "../lib/state";
+import { record, recordPart, type State } from "../lib/state";
 import { grade, initials, oralText, type Grade } from "../engine";
 import {
   type Lesson,
@@ -132,7 +132,17 @@ export default function Coach({
   const entered = fields.filter((field) => field.value.trim()).length;
   const matched = fields.filter((field) => field.matched).length;
   const [voiceIndex, selectVoice] = useState(0);
+  const assistance = useRef({ voice: false, live: false });
+  function dictate() {
+    const attempt = assistance.current;
+    speak((value) => {
+      if (assistance.current !== attempt) return;
+      attempt.voice = true;
+      edit(voiceIndex, value);
+    });
+  }
   function edit(j: number, value: string) {
+    if (live && value.trim()) assistance.current.live = true;
     setEntries((prev) => {
       const next = [...prev];
       next[j] = value;
@@ -172,6 +182,7 @@ export default function Coach({
   const change = (patch: Partial<Lesson>, s = state) =>
     save(updateLesson(s, key, { ...l, ...patch }));
   function reset(masked: boolean, feedback: boolean) {
+    assistance.current = { voice: false, live: false };
     setEntries([]);
     selectVoice(0);
     compose(false);
@@ -209,10 +220,14 @@ export default function Coach({
   function feedback(on: boolean) {
     if (finished || score) return;
     if (!on && live && !answer && !hintLocked.current && !score) {
+      const used = assistance.current;
       reset(true, false);
+      // Changing feedback after clearing an entry is not a fresh attempt.
+      assistance.current = { ...used };
       return;
     }
     if (on) {
+      if (answer) assistance.current.live = true;
       hintLocked.current = true;
       expose(true);
       setLive(true);
@@ -230,6 +245,10 @@ export default function Coach({
   function practice(kind: "self" | "typed" | "fail") {
     if (composing || score || finished) return;
     const typed = kind === "typed";
+    const voice = assistance.current.voice;
+    const feedback = live || assistance.current.live;
+    // A late speech callback must not edit an already submitted answer.
+    assistance.current = { voice, live: feedback };
     const g = typed ? grade(target.text, answer) : undefined;
     const success = kind === "self" || !!g?.pass;
     const clue = hint || !hidden || live || step === 1;
@@ -263,6 +282,7 @@ export default function Coach({
         "oral",
         clue,
         (Date.now() - start.current) / 1000,
+        { source: clue || voice || feedback ? "guided" : "test", live: feedback, voice },
       );
       change({ parts: list, method, step: 8 }, updated);
       result({ g, hint: clue, analysis });
@@ -321,13 +341,18 @@ export default function Coach({
             : "자기평가 성공 · 부분 연습",
       );
     }
+    const updated = recordPart(
+      state, id, text, target.start, target.end, typed ? answer : "",
+      { source: typed ? "chunk" : "self", hint: clue, voice, live: feedback },
+    );
     change({
       parts: list,
       method,
       hits: success ? (hidden || step === 6 ? l.hits + 1 : l.hits) : 0,
-    });
+    }, updated);
     if (g && (success || (!chain && step !== 6))) result({ g, hint: clue });
     if (success && !typed) {
+      assistance.current = { voice: false, live: false };
       setEntries([]);
       selectVoice(0);
       hide(true);
@@ -721,7 +746,7 @@ export default function Coach({
               <div className="row">
                 <button
                   aria-label="음성 입력"
-                  onClick={() => speak((value) => edit(voiceIndex, value))}
+                  onClick={dictate}
                 >
                   <Mic size={17} />
                   {target.from + voiceIndex + 1}구간 음성 입력

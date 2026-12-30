@@ -66,6 +66,21 @@ export default function Practice({
     [batch, add] = useState<{ id: string; g: Grade; index: number }[]>([]),
     [live, check] = useState(run.mode === 5),
     [composing, compose] = useState(false);
+  // Link speech results to the attempt that requested them. An abandoned
+  // recognition callback must not fill the next verse's answer.
+  const assistance = useRef({ voice: false, live: false });
+  function enter(value: string) {
+    if (live && value.trim()) assistance.current.live = true;
+    set(value);
+  }
+  function dictate() {
+    const attempt = assistance.current;
+    speak((value) => {
+      if (assistance.current !== attempt) return;
+      attempt.voice = true;
+      enter(value);
+    });
+  }
   const peek = () => {
     hold(true);
     show(true);
@@ -147,6 +162,10 @@ export default function Practice({
     if (composing || graded || submitted) return;
     const seconds = (Date.now() - started.current) / 1000;
     const g = grade(truth, answer, style);
+    const voice = assistance.current.voice;
+    const feedback = assistance.current.live || (practice && live);
+    const source = aided || voice || feedback ? "guided" : "test";
+    assistance.current = { voice: false, live: false };
     if (whole) {
       const result = gradeChapter(target, answer, style);
       if (
@@ -167,12 +186,15 @@ export default function Practice({
                 style,
                 aided,
                 seconds / target.length,
+                { source, live: feedback, voice },
               ),
             state,
           ),
         );
     } else
-      save(record(state, id, modes[m], text, answer, style, aided, seconds));
+      save(record(state, id, modes[m], text, answer, style, aided, seconds, {
+        source, live: feedback, voice,
+      }));
     if (quiz) {
       const updated = [...batch, { id, g, index }].sort((a, b) => a.index - b.index);
       add(updated);
@@ -202,6 +224,7 @@ export default function Practice({
       set(quiz ? drafts.current.get(dest) ?? "" : "");
     }
     if (!sameChapter) {
+      assistance.current = { voice: false, live: false };
       finish(false);
       show(false);
       rate(0);
@@ -379,6 +402,7 @@ export default function Practice({
                     <button
                       aria-pressed={live}
                       onClick={() => {
+                        if (answer.trim()) assistance.current.live = true;
                         check(true);
                         if (answer) show(true);
                       }}
@@ -446,13 +470,13 @@ export default function Practice({
                 live={practice && live}
                 whole={whole}
                 line={whole ? chapter.indexOf(id) : undefined}
-                set={set}
+                set={enter}
                 composing={composing}
                 compose={compose}
               />
               {practice && (
                 <div className="row">
-                  <button onClick={() => speak(set)}>
+                  <button onClick={dictate}>
                     <Mic />
                     음성 입력
                   </button>

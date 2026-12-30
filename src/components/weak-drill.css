@@ -1,0 +1,35 @@
+.weak-drill h2 {
+  scroll-margin-top: 24px;
+}
+.weak-drill .drill-focus {
+  display: inline-block;
+  background: var(--soft);
+  color: var(--deep);
+  padding: 4px 10px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+.weak-drill .drill-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.weak-drill .drill-methods button {
+  padding: 7px 4px;
+}
+.weak-drill .drill-methods button[aria-pressed="true"] {
+  border-color: var(--deep);
+}
+.weak-drill .verse mark {
+  margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.weak-drill .drill-entry {
+  font-size: var(--size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.weak-drill textarea {
+  resize: vertical;
+}
